@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { insertMock, selectMock, transactionMock, updateMock } = vi.hoisted(() => ({
+const { deleteMock, insertMock, selectMock, transactionMock, updateMock } = vi.hoisted(() => ({
+  deleteMock: vi.fn(),
   insertMock: vi.fn(),
   selectMock: vi.fn(),
   transactionMock: vi.fn(),
@@ -9,7 +10,7 @@ const { insertMock, selectMock, transactionMock, updateMock } = vi.hoisted(() =>
 const notificationMocks = vi.hoisted(() => ({ sendRaffleWinnerEmail: vi.fn() }));
 
 vi.mock("@/db/client", () => ({
-  db: { insert: insertMock, select: selectMock, update: updateMock, transaction: transactionMock },
+  db: { delete: deleteMock, insert: insertMock, select: selectMock, update: updateMock, transaction: transactionMock },
 }));
 
 vi.mock("@/modules/users", () => ({
@@ -30,10 +31,16 @@ import {
   isClaimDeadlinePassed,
   releasesPrizeUnit,
   selectEligibleWinners,
+  hasUnresolvedDraw,
   selectNextRafflePrize,
   confirmDrawAndNotify,
+  deletePrize,
+  updateRaffleEmailSetting,
+  updateRaffleCheckInRequirement,
   type RandomInt,
   resendHcsWinnerEmail,
+  sanitizeRaffleStageDraw,
+  isRaffleDrawConfirmed,
 } from "./service";
 
 function selectChain<T>(rows: T[]) {
@@ -63,6 +70,12 @@ function updateChain<T>(rows: T[]) {
   return chain;
 }
 
+function deleteChain() {
+  const chain = { where: vi.fn() };
+  chain.where.mockReturnValue(chain);
+  return chain;
+}
+
 describe("raffle service", () => {
   beforeEach(() => vi.clearAllMocks());
 
@@ -76,6 +89,106 @@ describe("raffle service", () => {
     await confirmDrawAndNotify({ drawId: draw.id, eventId: draw.eventId, organizationId: draw.organizationId, actor: { userId: "admin-1", email: "admin@example.com" } });
 
     expect(notificationMocks.sendRaffleWinnerEmail).toHaveBeenCalledWith(expect.objectContaining({ redemptionCode: "DRAW-456" }));
+  });
+
+  it("keeps the winner confirmed when email delivery fails", async () => {
+    const draw = { id: "draw-1", raffleId: "raffle-1", prizeId: "prize-1", eventId: "event-1", organizationId: "org-1", status: "claimed", attendeeEmail: "winner@example.com", attendeeName: "Winner", attendeeCode: "DRAW-456" };
+    selectMock
+      .mockReturnValueOnce(selectChain([draw]))
+      .mockReturnValueOnce(selectChain([{ draw, prize: { name: "Gift", instructions: null, claimDeadlineAt: null }, event: { name: "Launch" } }]));
+    notificationMocks.sendRaffleWinnerEmail.mockRejectedValue(new Error("Winner email provider failed"));
+
+    await expect(confirmDrawAndNotify({ drawId: draw.id, eventId: draw.eventId, organizationId: draw.organizationId, actor: { userId: "admin-1", email: "admin@example.com" } })).resolves.toMatchObject({ draw, emailStatus: "failed" });
+  });
+
+  it("confirms a winner without sending email when the draw snapshot is disabled", async () => {
+    const draw = { id: "draw-1", raffleId: "raffle-1", prizeId: "prize-1", eventId: "event-1", organizationId: "org-1", status: "claimed", sendWinnerEmail: false, attendeeEmail: "winner@example.com", attendeeName: "Winner", attendeeCode: "DRAW-456" };
+    selectMock
+      .mockReturnValueOnce(selectChain([draw]))
+      .mockReturnValueOnce(selectChain([{ draw, prize: { name: "Gift", instructions: null, claimDeadlineAt: null }, event: { name: "Launch" } }]));
+
+    await expect(confirmDrawAndNotify({ drawId: draw.id, eventId: draw.eventId, organizationId: draw.organizationId, actor: { userId: "admin-1", email: "admin@example.com" } })).resolves.toMatchObject({ draw, emailStatus: "disabled" });
+    expect(notificationMocks.sendRaffleWinnerEmail).not.toHaveBeenCalled();
+  });
+
+  it("deletes a prize only when it has no draw history", async () => {
+    const raffle = { id: "raffle-1", eventId: "event-1", organizationId: "org-1" };
+    const prize = { id: "prize-1", raffleId: raffle.id, organizationId: raffle.organizationId, drawnQuantity: 0 };
+    const tx = { select: vi.fn(), execute: vi.fn().mockResolvedValue(undefined), delete: deleteMock, insert: insertMock };
+    tx.select.mockReturnValueOnce(selectChain([{ raffle, prize }])).mockReturnValueOnce(selectChain([]));
+    deleteMock.mockReturnValue(deleteChain());
+    insertMock.mockReturnValue(insertChain([]));
+    transactionMock.mockImplementation(async (callback: (client: typeof tx) => unknown) => callback(tx));
+
+    await expect(deletePrize({ eventId: raffle.eventId, organizationId: raffle.organizationId, raffleId: raffle.id, prizeId: prize.id, actor: { userId: "admin-1", email: "admin@example.com" } })).resolves.toBeUndefined();
+    expect(deleteMock).toHaveBeenCalled();
+  });
+
+  it("rejects deleting a prize after any draw history, including invalidated draws", async () => {
+    const raffle = { id: "raffle-1", eventId: "event-1", organizationId: "org-1" };
+    const prize = { id: "prize-1", raffleId: raffle.id, organizationId: raffle.organizationId, drawnQuantity: 0 };
+    const tx = { select: vi.fn(), execute: vi.fn().mockResolvedValue(undefined), delete: deleteMock, insert: insertMock };
+    tx.select.mockReturnValueOnce(selectChain([{ raffle, prize }])).mockReturnValueOnce(selectChain([{ id: "draw-1", status: "invalidated" }]));
+    transactionMock.mockImplementation(async (callback: (client: typeof tx) => unknown) => callback(tx));
+
+    await expect(deletePrize({ eventId: raffle.eventId, organizationId: raffle.organizationId, raffleId: raffle.id, prizeId: prize.id, actor: { userId: "admin-1", email: "admin@example.com" } })).rejects.toThrow("Prize has draw history");
+    expect(deleteMock).not.toHaveBeenCalled();
+  });
+
+  it("allows changing the event email setting while a draw is pending", async () => {
+    const raffle = { id: "raffle-1", eventId: "event-1", organizationId: "org-1" };
+    const tx = { select: vi.fn(), execute: vi.fn().mockResolvedValue(undefined), update: updateMock, insert: insertMock };
+    tx.select.mockReturnValueOnce(selectChain([raffle]));
+    updateMock.mockReturnValue(updateChain([{ ...raffle, sendWinnerEmail: false }]));
+    insertMock.mockReturnValue(insertChain([]));
+    transactionMock.mockImplementation(async (callback: (client: typeof tx) => unknown) => callback(tx));
+
+    await expect(updateRaffleEmailSetting({ eventId: raffle.eventId, organizationId: raffle.organizationId, raffleId: raffle.id, sendWinnerEmail: false, actor: { userId: "admin-1", email: "admin@example.com" } })).resolves.toEqual(expect.objectContaining({ sendWinnerEmail: false }));
+    expect(updateMock).toHaveBeenCalled();
+  });
+
+  it("updates the raffle check-in requirement and records the policy change", async () => {
+    const raffle = { id: "raffle-1", eventId: "event-1", organizationId: "org-1", requireCheckInForDraw: true };
+    const tx = { select: vi.fn(), execute: vi.fn().mockResolvedValue(undefined), update: updateMock, insert: insertMock };
+    tx.select.mockReturnValueOnce(selectChain([raffle]));
+    updateMock.mockReturnValue(updateChain([{ ...raffle, requireCheckInForDraw: false }]));
+    insertMock.mockReturnValue(insertChain([]));
+    transactionMock.mockImplementation(async (callback: (client: typeof tx) => unknown) => callback(tx));
+
+    await expect(updateRaffleCheckInRequirement({
+      eventId: raffle.eventId,
+      organizationId: raffle.organizationId,
+      raffleId: raffle.id,
+      requireCheckInForDraw: false,
+      actor: { userId: "admin-1", email: "admin@example.com" },
+    })).resolves.toEqual(expect.objectContaining({ requireCheckInForDraw: false }));
+    expect(updateMock).toHaveBeenCalled();
+  });
+
+  it("snapshots the prize email setting on every new draw", async () => {
+    const raffle = { id: "raffle-1", eventId: "event-1", organizationId: "org-1", status: "active", drawMode: "manual", sendWinnerEmail: false };
+    const prize = { id: "prize-1", raffleId: raffle.id, organizationId: raffle.organizationId, quantity: 2, drawnQuantity: 0, status: "active", winnerPolicy: "exclude_winners" };
+    const winner = { id: "attendee-1", fullName: "Winner", email: "winner@example.com", backupCode: "DRAW-456", occupation: null, company: null };
+    const draw = { id: "draw-1", raffleId: raffle.id, prizeId: prize.id, eventId: raffle.eventId, organizationId: raffle.organizationId, status: "pending_reveal", sendWinnerEmail: false };
+    const tx = { execute: vi.fn().mockResolvedValue(undefined), select: vi.fn(), insert: vi.fn(), update: vi.fn() };
+    tx.select
+      .mockReturnValueOnce(selectChain([{ prize, raffle }]))
+      .mockReturnValueOnce(selectChain([]))
+      .mockReturnValueOnce(selectChain([prize]))
+      .mockReturnValueOnce(selectChain([raffle]))
+      .mockReturnValueOnce(selectChain([]))
+      .mockReturnValueOnce(selectChain([{ attendee: winner }]))
+      .mockReturnValueOnce(selectChain([]))
+      .mockReturnValueOnce(selectChain([prize]))
+      .mockReturnValueOnce(selectChain([{ id: draw.id }]));
+    const drawInsert = insertChain([draw]);
+    tx.insert.mockReturnValueOnce(drawInsert).mockReturnValue(insertChain([]));
+    tx.update.mockReturnValue(updateChain([{ ...prize, drawnQuantity: 1 }]));
+    transactionMock.mockImplementation(async (callback: (client: typeof tx) => unknown) => callback(tx));
+
+    await drawPrizeUnit({ eventId: raffle.eventId, organizationId: raffle.organizationId, prizeId: prize.id, actor: { userId: "admin-1", email: "admin@example.com" }, idempotencyKey: "draw-1", rng: (() => 0) as RandomInt });
+
+    expect(drawInsert.values).toHaveBeenCalledWith(expect.objectContaining({ sendWinnerEmail: false }));
   });
 
   it("resends a scoped winner email and returns no attendee PII", async () => {
@@ -109,6 +222,14 @@ describe("raffle service", () => {
       reason: null,
       client: { select: selectMock, insert: insertMock, execute: vi.fn() } as never,
     })).rejects.toMatchObject({ status: 409 });
+    expect(notificationMocks.sendRaffleWinnerEmail).not.toHaveBeenCalled();
+  });
+
+  it("rejects resend when the draw snapshot disabled email", async () => {
+    const draw = { id: "draw-1", raffleId: "raffle-1", prizeId: "prize-1", eventId: "event-1", organizationId: "org-1", status: "claimed", sendWinnerEmail: false };
+    selectMock.mockReturnValue(selectChain([{ draw, prize: { name: "Gift" }, event: { name: "Launch" } }]));
+
+    await expect(resendHcsWinnerEmail({ drawId: draw.id, eventId: draw.eventId, organizationId: draw.organizationId, connectionId: "connection-1", actor: { type: "hcs", actorId: "hcs-actor-1", email: "actor@example.com", name: "Actor", source: "hcs" }, reason: null, client: { select: selectMock, insert: insertMock, execute: vi.fn() } as never })).rejects.toMatchObject({ status: 409 });
     expect(notificationMocks.sendRaffleWinnerEmail).not.toHaveBeenCalled();
   });
 
@@ -191,13 +312,47 @@ describe("raffle service", () => {
     })).rejects.toThrow("Prize is paused");
   });
 
-  it("excludes prior winners only when they belong to the same prize", () => {
+  it("excludes prior winners across the event unless the prize allows repeats", () => {
     const eligible = [{ id: "attendee-1" }, { id: "attendee-2" }, { id: "attendee-3" }];
     expect(selectEligibleWinners(eligible, "exclude_winners", "prize-1", [
       { prizeId: "prize-1", attendeeId: "attendee-1", status: "revealed" },
       { prizeId: "prize-2", attendeeId: "attendee-2", status: "claimed" },
       { prizeId: "prize-1", attendeeId: "attendee-3", status: "invalidated" },
-    ])).toEqual([{ id: "attendee-2" }, { id: "attendee-3" }]);
+    ])).toEqual([{ id: "attendee-3" }]);
+    expect(selectEligibleWinners(eligible, "include_winners", "prize-2", [
+      { prizeId: "prize-1", attendeeId: "attendee-1", status: "claimed" },
+    ])).toEqual(eligible);
+  });
+
+  it("keeps absent winners excluded even when a later prize allows repeats", () => {
+    const eligible = [{ id: "attendee-1" }, { id: "attendee-2" }];
+    expect(selectEligibleWinners(eligible, "include_winners", "prize-2", [
+      { prizeId: "prize-1", attendeeId: "attendee-1", status: "invalidated", reason: "absence" },
+    ])).toEqual([{ id: "attendee-2" }]);
+  });
+
+  it("does not exclude a winner invalidated for an operational error", () => {
+    const eligible = [{ id: "attendee-1" }, { id: "attendee-2" }];
+    expect(selectEligibleWinners(eligible, "exclude_winners", "prize-2", [
+      { prizeId: "prize-1", attendeeId: "attendee-1", status: "invalidated", reason: "operational_error" },
+    ])).toEqual(eligible);
+  });
+
+  it("blocks the next draw while the latest result still needs a decision", () => {
+    expect(hasUnresolvedDraw([{ status: "claimed" }, { status: "revealed" }])).toBe(true);
+    expect(hasUnresolvedDraw([{ status: "claimed" }, { status: "invalidated" }])).toBe(false);
+    expect(hasUnresolvedDraw([])).toBe(false);
+  });
+
+  it("removes private winner data from invalidated public results", () => {
+    const draw = { id: "draw-1", prizeId: "prize-1", status: "invalidated", reason: "absence", attendeeName: "Winner", attendeeCompany: "Company", attendeeCode: "SECRET" };
+    expect(sanitizeRaffleStageDraw(draw)).toEqual({ ...draw, attendeeName: "", attendeeCompany: null, attendeeCode: "" });
+  });
+
+  it("only treats claimed draws as publicly confirmed winners", () => {
+    expect(isRaffleDrawConfirmed("pending_reveal")).toBe(false);
+    expect(isRaffleDrawConfirmed("revealed")).toBe(false);
+    expect(isRaffleDrawConfirmed("claimed")).toBe(true);
   });
 
   it("computes the approved raffle lifecycle transitions", () => {
@@ -266,6 +421,29 @@ describe("raffle service", () => {
     })).rejects.toThrow("Claim deadline has passed");
     expect(updateMock).toHaveBeenCalledTimes(3);
     expect(transactionMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("allows an administrator to confirm a winner after the claim deadline", async () => {
+    const draw = { id: "draw-1", raffleId: "raffle-1", prizeId: "prize-1", eventId: "event-1", organizationId: "org-1", status: "revealed" };
+    const prize = { id: "prize-1", raffleId: "raffle-1", quantity: 1, drawnQuantity: 1, status: "finished", claimDeadlineAt: new Date("2026-01-01T12:00:00.000Z") };
+    const claimed = { ...draw, status: "claimed" };
+    const tx = { execute: vi.fn().mockResolvedValue(undefined), select: vi.fn(), update: updateMock, insert: insertMock };
+    tx.select
+      .mockReturnValueOnce(selectChain([draw]))
+      .mockReturnValueOnce(selectChain([draw]))
+      .mockReturnValueOnce(selectChain([prize]));
+    updateMock.mockReturnValueOnce(updateChain([claimed]));
+    insertMock.mockReturnValue(insertChain([]));
+    transactionMock.mockImplementation(async (callback: (client: typeof tx) => unknown) => callback(tx));
+
+    await expect(claimDraw({
+      drawId: draw.id,
+      eventId: draw.eventId,
+      organizationId: draw.organizationId,
+      actor: { userId: "admin-1", email: "admin@example.com" },
+      now: new Date("2026-01-01T12:30:00.000Z"),
+      allowExpiredDeadline: true,
+    })).resolves.toEqual(claimed);
   });
 
   it("reloads each prize before releasing multiple expired units", async () => {

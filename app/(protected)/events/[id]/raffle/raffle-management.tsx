@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Dialog } from "@base-ui/react/dialog";
-import { CalendarDays, ChevronDown, CircleHelp, Clock3, Info, LoaderCircle, Minus, Pause, Play, Plus, Sparkles, X } from "lucide-react";
+import { AlertTriangle, CalendarDays, Check, ChevronDown, CircleHelp, Clock3, Info, LoaderCircle, Minus, Pause, Play, Plus, Sparkles, Trash2, UserRoundX, X } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Calendar } from "@/components/ui/calendar";
@@ -12,14 +12,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tooltip } from "@/components/tooltip";
 import {
   claimDrawAction,
+  confirmAndDrawPrizeAction,
+  confirmAndDrawNextPrizeAction,
   createPrizeAction,
+  deletePrizeAction,
   decreasePrizeQuantityAction,
   drawNextPrizeAction,
   drawPrizeAction,
   increasePrizeQuantityAction,
   invalidateDrawAction,
+  invalidateAndDrawPrizeAction,
   rotateRaffleStageTokenAction,
   togglePrizeAction,
+  updateRaffleEmailAction,
+  updateRaffleCheckInAction,
   updateRaffleDrawModeAction,
   type RaffleActionState,
 } from "./actions";
@@ -92,8 +98,8 @@ function SubmitButton({ children, pendingLabel = "Procesando…", pendingContent
 }
 
 function StateMessage({ state, className = "" }: { state: RaffleActionState; className?: string }) {
-  if (!state.error && !state.success) return null;
-  return <p role={state.error ? "alert" : "status"} className={`mt-3 break-words text-sm ${state.error ? "text-destructive" : "text-accent"} ${className}`}>{state.error ?? state.success}</p>;
+  if (!state.error && !state.success && !state.warning) return null;
+  return <p role={state.error || state.warning ? "alert" : "status"} className={`mt-3 break-words text-sm ${state.error ? "text-destructive" : state.warning ? "text-amber-300" : "text-accent"} ${className}`}>{state.error ?? state.warning ?? state.success}</p>;
 }
 
 function useRaffleAction(action: (formData: FormData) => Promise<RaffleActionState>) {
@@ -181,8 +187,9 @@ function WinnerName({ name }: { name: string }) {
 }
 
 function DrawRow({ eventId, draw }: { eventId: string; draw: RaffleDrawRow }) {
-  const [claimState, claimAction] = useRaffleAction(claimDrawAction);
-  const [invalidateState, invalidateAction] = useRaffleAction(invalidateDrawAction);
+  const [claimState, claimAction, claimPending] = useRaffleAction(claimDrawAction);
+  const [invalidateState, invalidateAction, invalidatePending] = useRaffleAction(invalidateDrawAction);
+  const resolutionPending = claimPending || invalidatePending;
   const state = claimState.error || claimState.success ? claimState : invalidateState;
 
   return <article className="rounded-xl border border-border/70 p-4">
@@ -190,12 +197,12 @@ function DrawRow({ eventId, draw }: { eventId: string; draw: RaffleDrawRow }) {
       <div><p className="text-sm font-semibold"><WinnerName name={draw.attendeeName} /></p><p className="text-xs text-muted-foreground">{draw.attendeeEmail} · código {draw.attendeeCode}</p><p className="mt-1 text-xs text-muted-foreground">{formatDate(draw.drawnAt)} · {draw.eligibleCount} participantes elegibles</p></div>
       <div className="flex flex-wrap items-center gap-2 sm:justify-end">
         <span className={`w-fit rounded-full border px-2.5 py-1 text-xs font-semibold ${drawStatusBadgeClass(draw.status)}`}>{statusLabels[draw.status] ?? draw.status}</span>
-        {draw.status === "claimed" && <form action={claimAction}><input type="hidden" name="eventId" value={eventId} /><input type="hidden" name="drawId" value={draw.id} /><SubmitButton size="sm" variant="outline" type="submit" pendingLabel="Reenviando…">Reenviar correo</SubmitButton></form>}
+        {draw.status === "claimed" && draw.sendWinnerEmail && <form action={claimAction}><input type="hidden" name="eventId" value={eventId} /><input type="hidden" name="drawId" value={draw.id} /><SubmitButton size="sm" variant="outline" type="submit" pendingLabel="Reenviando…">Reenviar correo</SubmitButton></form>}
       </div>
     </div>
     <div className="mt-3 flex flex-wrap gap-2">
-      {(draw.status === "pending_reveal" || draw.status === "revealed") && <form action={claimAction}><input type="hidden" name="eventId" value={eventId} /><input type="hidden" name="drawId" value={draw.id} /><SubmitButton size="sm" variant="secondary" type="submit" pendingLabel="Confirmando y enviando…">Confirmar ganador y enviar correo</SubmitButton></form>}
-      {!( ["claimed", "invalidated", "unclaimed"].includes(draw.status)) && <form action={invalidateAction} className="flex min-w-[min(100%,22rem)] flex-1 gap-2"><input type="hidden" name="eventId" value={eventId} /><input type="hidden" name="drawId" value={draw.id} /><Input name="reason" placeholder="Motivo para invalidar" aria-label="Motivo para invalidar" required /><SubmitButton size="sm" variant="destructive" type="submit">Invalidar</SubmitButton></form>}
+      {(draw.status === "pending_reveal" || draw.status === "revealed") && <form action={claimAction}><input type="hidden" name="eventId" value={eventId} /><input type="hidden" name="drawId" value={draw.id} /><SubmitButton size="sm" disabled={resolutionPending} variant="secondary" className="!border-emerald-500/40 !bg-emerald-500/15 !text-emerald-200 hover:!bg-emerald-500/25" type="submit" pendingLabel="Confirmando…"><Check className="size-3.5" aria-hidden="true" />{draw.sendWinnerEmail ? "Confirmar y enviar correo" : "Confirmar ganador"}</SubmitButton></form>}
+      {!( ["claimed", "invalidated", "unclaimed"].includes(draw.status)) && <div className="flex flex-wrap gap-2"><form action={invalidateAction}><input type="hidden" name="eventId" value={eventId} /><input type="hidden" name="drawId" value={draw.id} /><input type="hidden" name="resolution" value="absence" /><SubmitButton size="sm" disabled={resolutionPending} variant="destructive" className="!border-red-500/40 !bg-red-500/20 !text-red-200 hover:!bg-red-500/30" type="submit"><UserRoundX className="size-3.5" aria-hidden="true" />No está presente</SubmitButton></form><form action={invalidateAction}><input type="hidden" name="eventId" value={eventId} /><input type="hidden" name="drawId" value={draw.id} /><input type="hidden" name="resolution" value="operational_error" /><SubmitButton size="sm" disabled={resolutionPending} variant="outline" className="!border-amber-500/50 !bg-amber-500/10 !text-amber-200 hover:!bg-amber-500/20" type="submit"><AlertTriangle className="size-3.5" aria-hidden="true" />Anular por error</SubmitButton></form></div>}
     </div>
     <StateMessage state={state} />
   </article>;
@@ -235,15 +242,68 @@ function DrawModeSettings({ eventId, raffleId, drawMode }: { eventId: string; ra
   </section>;
 }
 
+function RaffleEmailSettings({ eventId, raffleId, sendWinnerEmail }: { eventId: string; raffleId: string; sendWinnerEmail: boolean }) {
+  const [state, action] = useRaffleAction(updateRaffleEmailAction);
+
+  return <section className="rounded-2xl border border-border bg-card/70 p-5 shadow-sm sm:p-6">
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Comunicación del evento</p>
+        <h2 className="mt-1 font-heading text-2xl font-semibold">Correo a ganadores</h2>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Envía automáticamente un correo al confirmar cada ganador. Recomendado desactivarlo para eventos internos.</p>
+      </div>
+      <form action={action} className="shrink-0">
+        <input type="hidden" name="eventId" value={eventId} />
+        <input type="hidden" name="raffleId" value={raffleId} />
+        <input type="hidden" name="sendWinnerEmail" value={sendWinnerEmail ? "false" : "true"} />
+        <SubmitButton type="submit" size="sm" variant="outline" aria-pressed={sendWinnerEmail} className={sendWinnerEmail ? "!border-emerald-500/40 !text-emerald-400" : ""} pendingLabel="Guardando…">
+          {sendWinnerEmail ? <><Check className="size-3.5" aria-hidden="true" />Correo activado</> : "Correo desactivado"}
+        </SubmitButton>
+      </form>
+    </div>
+    <StateMessage state={state} />
+  </section>;
+}
+
+function RafflePresenceSettings({ eventId, raffleId, requireCheckInForDraw }: { eventId: string; raffleId: string; requireCheckInForDraw: boolean }) {
+  const [state, action] = useRaffleAction(updateRaffleCheckInAction);
+  const title = requireCheckInForDraw ? "Exigir check-in" : "Validar presencia al sortear";
+  const description = requireCheckInForDraw
+    ? "Solo participan asistentes que ya hicieron check-in."
+    : "Participan registros activos; confirmá la presencia cuando salga el ganador.";
+
+  return <section className="rounded-2xl border border-primary/40 bg-primary/5 p-5 shadow-sm sm:p-6">
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Elegibilidad del sorteo</p>
+        <h2 className="mt-1 font-heading text-2xl font-semibold">{title}</h2>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{description} Si un ganador no está presente, quedará excluido de los sorteos restantes.</p>
+      </div>
+      <form action={action} className="shrink-0">
+        <input type="hidden" name="eventId" value={eventId} />
+        <input type="hidden" name="raffleId" value={raffleId} />
+        <input type="hidden" name="requireCheckInForDraw" value={requireCheckInForDraw ? "false" : "true"} />
+        <SubmitButton type="submit" size="sm" variant="outline" aria-pressed={requireCheckInForDraw} className={requireCheckInForDraw ? "!border-emerald-500/40 !text-emerald-400" : ""} pendingLabel="Guardando…">
+          {requireCheckInForDraw ? "Cambiar a validar presencia" : "Activar exigencia de check-in"}
+        </SubmitButton>
+      </form>
+    </div>
+    <StateMessage state={state} />
+  </section>;
+}
+
 function nextAvailablePrize(prizes: RafflePrizeRow[]) {
   return prizes.find((prize) => prize.status !== "paused" && prize.status !== "finished" && prize.drawnQuantity < prize.quantity);
 }
 
 function AutomaticDrawControl({ eventId, prizes, draws }: { eventId: string; prizes: RafflePrizeRow[]; draws: RaffleDrawRow[] }) {
   const [state, action] = useRaffleAction(drawNextPrizeAction);
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  const [claimState, claimAction] = useRaffleAction(claimDrawAction);
+  const [advanceState, advanceAction] = useRaffleAction(confirmAndDrawNextPrizeAction);
   const nextPrize = nextAvailablePrize(prizes);
   const hasPendingDraw = draws.some((draw) => draw.status === "pending_reveal" || draw.status === "revealed");
+  const pendingDraw = [...draws].reverse().find((draw) => draw.status === "pending_reveal" || draw.status === "revealed");
+  const actionState = advanceState.error || advanceState.success ? advanceState : claimState.error || claimState.success ? claimState : state;
 
   return <section className="light-raffle-surface rounded-2xl border border-primary/30 bg-primary/5 p-5 shadow-sm sm:p-6">
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -252,14 +312,23 @@ function AutomaticDrawControl({ eventId, prizes, draws }: { eventId: string; pri
         <h2 className="mt-1 font-heading text-2xl font-semibold">{nextPrize ? nextPrize.name : "No hay premios pendientes"}</h2>
         <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">Al confirmar, se sortea el primer premio pendiente de la lista. El proyector detectará el resultado y mostrará la animación.</p>
       </div>
-      <form action={action} className="shrink-0">
+      {hasPendingDraw && pendingDraw && nextPrize ? <form action={(formData) => { formData.set("idempotencyKey", crypto.randomUUID()); advanceAction(formData); }} className="flex flex-wrap gap-2">
         <input type="hidden" name="eventId" value={eventId} />
-        <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
-        <SubmitButton type="submit" disabled={!nextPrize || hasPendingDraw} pendingLabel="Sorteando…">{hasPendingDraw ? "Confirma el resultado anterior" : "Sortear siguiente premio"}</SubmitButton>
-      </form>
+        <input type="hidden" name="drawId" value={pendingDraw.id} />
+        <input type="hidden" name="idempotencyKey" value="" />
+        <SubmitButton type="submit" pendingLabel="Avanzando…">Confirmar y sortear siguiente</SubmitButton>
+      </form> : hasPendingDraw && pendingDraw ? <form action={claimAction}>
+        <input type="hidden" name="eventId" value={eventId} />
+        <input type="hidden" name="drawId" value={pendingDraw.id} />
+        <SubmitButton type="submit" pendingLabel="Confirmando…">Confirmar ganador</SubmitButton>
+      </form> : <form action={(formData) => { formData.set("idempotencyKey", crypto.randomUUID()); action(formData); }} className="shrink-0">
+        <input type="hidden" name="eventId" value={eventId} />
+        <input type="hidden" name="idempotencyKey" value="" />
+        <SubmitButton type="submit" disabled={!nextPrize} pendingLabel="Sorteando…">Sortear siguiente premio</SubmitButton>
+      </form>}
     </div>
     {!nextPrize ? <p className="mt-4 text-sm font-medium text-muted-foreground">Todos los premios disponibles ya fueron sorteados o están pausados.</p> : null}
-    <StateMessage state={state} />
+    <StateMessage state={actionState} />
   </section>;
 }
 
@@ -270,9 +339,16 @@ function PrizeCard({ eventId, raffleId, prize, draws, filterOptions, drawMode }:
   const [quantityState, quantityAction] = useRaffleAction(increasePrizeQuantityAction);
   const [decreaseQuantityState, decreaseQuantityAction] = useRaffleAction(decreasePrizeQuantityAction);
   const [drawState, drawAction] = useRaffleAction(drawPrizeAction);
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  const [claimState, claimAction] = useRaffleAction(claimDrawAction);
+  const [advanceState, advanceAction] = useRaffleAction(confirmAndDrawPrizeAction);
+  const [replacementState, replacementAction] = useRaffleAction(invalidateAndDrawPrizeAction);
+  const [deleteState, deleteAction] = useRaffleAction(deletePrizeAction);
   const prizeDraws = draws.filter((draw) => draw.prizeId === prize.id).toReversed();
   const isPaused = prize.status === "paused";
+  const hasPendingDraw = draws.some((draw) => draw.status === "pending_reveal" || draw.status === "revealed");
+  const hasDrawHistory = prizeDraws.length > 0;
+  const pendingDraw = [...draws].reverse().find((draw) => draw.status === "pending_reveal" || draw.status === "revealed");
+  const pendingBelongsToPrize = pendingDraw?.prizeId === prize.id;
 
   return <section className="light-raffle-surface overflow-hidden rounded-2xl border border-border bg-card/70 shadow-sm">
     <header className="flex flex-col gap-4 border-b border-border p-5 sm:flex-row sm:items-center sm:justify-between">
@@ -288,6 +364,7 @@ function PrizeCard({ eventId, raffleId, prize, draws, filterOptions, drawMode }:
           <span className="w-8 text-center text-sm font-semibold tabular-nums" aria-label={`${prize.quantity} unidades`}>{prize.quantity}</span>
           <form action={quantityAction}><input type="hidden" name="eventId" value={eventId} /><input type="hidden" name="raffleId" value={raffleId} /><input type="hidden" name="prizeId" value={prize.id} /><input type="hidden" name="amount" value="1" /><SubmitButton type="submit" size="icon" variant="ghost" aria-label="Agregar una unidad" title="Agregar una unidad" pendingContent={<LoaderCircle className="size-4 animate-spin" aria-hidden="true" />}><Plus className="size-4" /></SubmitButton></form>
         </div>
+        {(!hasDrawHistory) ? <form action={deleteAction} onSubmit={(event) => { if (!window.confirm(`¿Eliminar el premio «${prize.name}»? Esta acción no se puede deshacer.`)) event.preventDefault(); }}><input type="hidden" name="eventId" value={eventId} /><input type="hidden" name="raffleId" value={raffleId} /><input type="hidden" name="prizeId" value={prize.id} /><input type="hidden" name="confirmation" value="delete" /><SubmitButton type="submit" size="icon" variant="outline" aria-label="Eliminar premio" title="Eliminar premio" pendingContent={<LoaderCircle className="size-4 animate-spin" aria-hidden="true" />}><Trash2 className="size-4" /></SubmitButton></form> : null}
       </div>
     </header>
     {open ? <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)]">
@@ -296,13 +373,20 @@ function PrizeCard({ eventId, raffleId, prize, draws, filterOptions, drawMode }:
           <div className="grid gap-1 p-4"><span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Entrega</span><p className="text-sm leading-6">{prize.fulfillmentContact || "Sin contacto definido."}</p></div>
           <div className="grid gap-1 p-4"><span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Cómo reclamar</span><p className="text-sm leading-6">{prize.instructions || "Sin instrucciones adicionales."}</p><p className="text-xs text-muted-foreground">Límite: {formatDate(prize.claimDeadlineAt)}</p></div>
         </div>
-        {drawMode === "manual" ? <form action={drawAction} className="rounded-xl border border-primary/30 bg-primary/5 p-4">
-          <input type="hidden" name="eventId" value={eventId} /><input type="hidden" name="prizeId" value={prize.id} /><input type="hidden" name="idempotencyKey" value={idempotencyKey} />
+        {drawMode === "manual" ? <div className="rounded-xl border border-primary/30 bg-primary/5 p-4">
           <h3 className="font-medium">Sortear otra unidad</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Sin filtros participan todos los asistentes activos que hicieron check-in.</p>
-          <div className="mt-4 grid gap-3 sm:grid-cols-3"><FilterSelect name="occupation" label="Ocupación" filterName="occupation" options={filterOptions.occupations} /><FilterSelect name="clientBrands" label="Marca" filterName="clientBrands" options={filterOptions.clientBrands} /><FilterSelect name="interests" label="Interés" filterName="interests" options={filterOptions.interests} /></div>
-          <div className="mt-4 flex flex-wrap items-center gap-3"><SubmitButton className="w-full sm:w-auto" type="submit" disabled={isPaused || prize.status === "finished"} pendingLabel="Sorteando…">Sortear ganador</SubmitButton><span className="text-xs text-muted-foreground">Puedes ajustar los filtros antes de cada unidad.</span></div>
-          <StateMessage state={drawState} />
-        </form> : <div className="rounded-xl border border-border/70 bg-background/30 p-4"><h3 className="font-medium">Sorteo automático</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">Este premio se sorteará desde el control «Sortear siguiente premio» cuando llegue su turno.</p></div>}
+          {hasPendingDraw && pendingDraw && pendingBelongsToPrize ? <div className="mt-4 flex flex-wrap items-center gap-2">
+            <form action={(formData) => { formData.set("idempotencyKey", crypto.randomUUID()); advanceAction(formData); }}><input type="hidden" name="eventId" value={eventId} /><input type="hidden" name="drawId" value={pendingDraw.id} /><input type="hidden" name="prizeId" value={prize.id} /><input type="hidden" name="idempotencyKey" value="" /><SubmitButton className="w-full sm:w-auto" type="submit" pendingLabel="Confirmando y sorteando…">Confirmar y sortear siguiente</SubmitButton></form>
+            <form action={claimAction}><input type="hidden" name="eventId" value={eventId} /><input type="hidden" name="drawId" value={pendingDraw.id} /><SubmitButton className="w-full sm:w-auto" type="submit" variant="outline" pendingLabel="Confirmando…">Solo confirmar</SubmitButton></form>
+            <form action={(formData) => { formData.set("idempotencyKey", crypto.randomUUID()); replacementAction(formData); }}><input type="hidden" name="eventId" value={eventId} /><input type="hidden" name="drawId" value={pendingDraw.id} /><input type="hidden" name="prizeId" value={prize.id} /><input type="hidden" name="resolution" value="absence" /><input type="hidden" name="idempotencyKey" value="" /><SubmitButton className="w-full sm:w-auto" type="submit" variant="destructive" pendingLabel="Sorteando reemplazo…">No está presente · Sortear otro</SubmitButton></form>
+            <span className="text-xs text-muted-foreground">Si la fecha límite venció, como administrador puedes confirmar el resultado de todas formas. El reemplazo usa todos los asistentes elegibles.</span>
+          </div> : hasPendingDraw ? <p className="mt-4 text-sm text-muted-foreground">Hay un resultado pendiente en otro premio.</p> : <form action={(formData) => { formData.set("idempotencyKey", crypto.randomUUID()); drawAction(formData); }}>
+            <input type="hidden" name="eventId" value={eventId} /><input type="hidden" name="prizeId" value={prize.id} /><input type="hidden" name="idempotencyKey" value="" />
+            <div className="mt-4 grid gap-3 sm:grid-cols-3"><FilterSelect name="occupation" label="Ocupación" filterName="occupation" options={filterOptions.occupations} /><FilterSelect name="clientBrands" label="Marca" filterName="clientBrands" options={filterOptions.clientBrands} /><FilterSelect name="interests" label="Interés" filterName="interests" options={filterOptions.interests} /></div>
+            <div className="mt-4 flex flex-wrap items-center gap-3"><SubmitButton className="w-full sm:w-auto" type="submit" disabled={isPaused || prize.status === "finished"} pendingLabel="Sorteando…">Sortear ganador</SubmitButton><span className="text-xs text-muted-foreground">Puedes ajustar los filtros antes de cada unidad.</span></div>
+          </form>}
+          <StateMessage state={replacementState.error || replacementState.success ? replacementState : advanceState.error || advanceState.success ? advanceState : claimState.error || claimState.success ? claimState : drawState} />
+        </div> : <div className="rounded-xl border border-border/70 bg-background/30 p-4"><h3 className="font-medium">Sorteo automático</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">Este premio se sorteará desde el control «Sortear siguiente premio» cuando llegue su turno.</p></div>}
       <section className="rounded-xl border border-border/70 bg-background/30 p-4 lg:col-span-2">
         <button type="button" onClick={() => setHistoryOpen((value) => !value)} aria-expanded={historyOpen} className="flex w-full items-center justify-between gap-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
           <span>
@@ -319,7 +403,7 @@ function PrizeCard({ eventId, raffleId, prize, draws, filterOptions, drawMode }:
         </div>
       </section>
     </div> : null}
-    <StateMessage className="px-5 pb-5" state={toggleState.error ? toggleState : quantityState.error || quantityState.success ? quantityState : decreaseQuantityState} />
+      <StateMessage className="px-5 pb-5" state={toggleState.error ? toggleState : deleteState.error || deleteState.success ? deleteState : quantityState.error || quantityState.success ? quantityState : decreaseQuantityState} />
   </section>;
 }
 
@@ -393,7 +477,7 @@ function NewPrizeModal({ eventId, raffleId }: { eventId: string; raffleId: strin
             <label className="flex flex-col gap-1.5 text-sm sm:col-span-3">
               <span className="flex items-center gap-1.5 font-medium">
                 Política de ganadores
-                <Tooltip label="Excluir evita que la misma persona gane este premio más de una vez. Incluir permite volver a seleccionarla.">
+                <Tooltip label="Excluir evita que una persona que ya ganó en este evento vuelva a ganar. Incluir permite repetir ganadores, excepto personas marcadas como no presentes.">
                   <Info className="size-3.5 text-muted-foreground" aria-hidden="true" />
                 </Tooltip>
               </span>
@@ -446,6 +530,8 @@ export function RaffleManagement({ event, raffle, prizes, draws, audit, filterOp
       </header>
 
       <div className="space-y-7">
+        <RaffleEmailSettings eventId={event.id} raffleId={raffle.id} sendWinnerEmail={raffle.sendWinnerEmail} />
+        <RafflePresenceSettings eventId={event.id} raffleId={raffle.id} requireCheckInForDraw={raffle.requireCheckInForDraw} />
         <StageThemeSettings eventId={event.id} raffleId={raffle.id} organizationId={organizationId} theme={stageTheme} />
         <DrawModeSettings eventId={event.id} raffleId={raffle.id} drawMode={raffle.drawMode} />
         {raffle.drawMode === "automatic" ? <AutomaticDrawControl eventId={event.id} prizes={prizes} draws={draws} /> : null}

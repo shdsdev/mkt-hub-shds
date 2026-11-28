@@ -5,7 +5,10 @@ const mocks = vi.hoisted(() => ({
   isActive: vi.fn(),
   canAccessEvent: vi.fn(),
   createPrize: vi.fn(),
+  deletePrize: vi.fn(),
   updatePrize: vi.fn(),
+  updateRaffleEmailSetting: vi.fn(),
+  updateRaffleCheckInRequirement: vi.fn(),
   increasePrizeQuantity: vi.fn(),
   decreasePrizeQuantity: vi.fn(),
   drawPrizeUnit: vi.fn(),
@@ -30,7 +33,10 @@ vi.mock("@/modules/users", () => ({ isActive: mocks.isActive }));
 vi.mock("@/modules/events", () => ({ canAccessEvent: mocks.canAccessEvent }));
 vi.mock("@/modules/raffles", () => ({
   createPrize: mocks.createPrize,
+  deletePrize: mocks.deletePrize,
   updatePrize: mocks.updatePrize,
+  updateRaffleEmailSetting: mocks.updateRaffleEmailSetting,
+  updateRaffleCheckInRequirement: mocks.updateRaffleCheckInRequirement,
   increasePrizeQuantity: mocks.increasePrizeQuantity,
   decreasePrizeQuantity: mocks.decreasePrizeQuantity,
   drawPrizeUnit: mocks.drawPrizeUnit,
@@ -48,12 +54,18 @@ vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 
 import {
   claimDrawAction,
+  confirmAndDrawPrizeAction,
+  confirmAndDrawNextPrizeAction,
   createPrizeAction,
+  deletePrizeAction,
   drawPrizeAction,
   drawNextPrizeAction,
   decreasePrizeQuantityAction,
   invalidateDrawAction,
+  invalidateAndDrawPrizeAction,
   updateRaffleDrawModeAction,
+  updateRaffleEmailAction,
+  updateRaffleCheckInAction,
 } from "./actions";
 
 const adminUser = {
@@ -90,6 +102,44 @@ describe("raffle admin actions", () => {
 
     expect(result).toEqual({ error: "No tienes permiso para administrar este sorteo." });
     expect(mocks.createPrize).not.toHaveBeenCalled();
+  });
+
+  it("requires explicit confirmation before deleting a prize", async () => {
+    const result = await deletePrizeAction(form({ eventId: ids.event, raffleId: ids.raffle, prizeId: ids.prize }));
+
+    expect(result).toEqual({ error: "Confirma que deseas eliminar este premio." });
+    expect(mocks.deletePrize).not.toHaveBeenCalled();
+  });
+
+  it("deletes a confirmed prize with the authenticated actor", async () => {
+    mocks.deletePrize.mockResolvedValue(undefined);
+
+    await expect(deletePrizeAction(form({ eventId: ids.event, raffleId: ids.raffle, prizeId: ids.prize, confirmation: "delete" }))).resolves.toEqual({ success: "Premio eliminado." });
+    expect(mocks.deletePrize).toHaveBeenCalledWith({ eventId: ids.event, raffleId: ids.raffle, prizeId: ids.prize, organizationId: "org-1", actor: { userId: "admin-1", email: "admin@example.com" } });
+  });
+
+  it("parses the event-level email setting", async () => {
+    mocks.updateRaffleEmailSetting.mockResolvedValue({ id: ids.raffle, sendWinnerEmail: false });
+
+    await expect(updateRaffleEmailAction(form({ eventId: ids.event, raffleId: ids.raffle, sendWinnerEmail: "false" }))).resolves.toEqual({ success: "Configuración de correo actualizada." });
+    expect(mocks.updateRaffleEmailSetting).toHaveBeenCalledWith({ eventId: ids.event, raffleId: ids.raffle, organizationId: "org-1", sendWinnerEmail: false, actor: { userId: "admin-1", email: "admin@example.com" } });
+  });
+
+  it("parses the event-level check-in requirement", async () => {
+    mocks.updateRaffleCheckInRequirement.mockResolvedValue({ id: ids.raffle, requireCheckInForDraw: false });
+
+    await expect(updateRaffleCheckInAction(form({
+      eventId: ids.event,
+      raffleId: ids.raffle,
+      requireCheckInForDraw: "false",
+    }))).resolves.toEqual({ success: "Configuración de presencia actualizada." });
+    expect(mocks.updateRaffleCheckInRequirement).toHaveBeenCalledWith({
+      eventId: ids.event,
+      raffleId: ids.raffle,
+      organizationId: "org-1",
+      requireCheckInForDraw: false,
+      actor: { userId: "admin-1", email: "admin@example.com" },
+    });
   });
 
   it("translates prize fields and comma-separated filters before calling the domain", async () => {
@@ -144,6 +194,102 @@ describe("raffle admin actions", () => {
       eventId: ids.event,
       organizationId: "org-1",
       actor: { userId: "admin-1", email: "admin@example.com" },
+      allowExpiredDeadline: true,
+    });
+  });
+
+  it("reports confirmed winner when only the email delivery fails", async () => {
+    mocks.confirmDrawAndNotify.mockResolvedValue({ draw: { id: "draw-1" }, emailStatus: "failed" });
+
+    await expect(claimDrawAction(form({ eventId: ids.event, drawId: ids.draw }))).resolves.toEqual({ success: "Ganador confirmado. El correo quedó pendiente de reenvío." });
+  });
+
+  it("reports confirmation without email when the draw snapshot disables it", async () => {
+    mocks.confirmDrawAndNotify.mockResolvedValue({ draw: { id: "draw-1" }, emailStatus: "disabled" });
+
+    await expect(claimDrawAction(form({ eventId: ids.event, drawId: ids.draw }))).resolves.toEqual({ success: "Ganador confirmado. No se envió correo." });
+  });
+
+  it("translates an expired claim deadline into a clear Spanish message", async () => {
+    mocks.confirmDrawAndNotify.mockRejectedValue(new Error("Claim deadline has passed"));
+
+    await expect(claimDrawAction(form({ eventId: ids.event, drawId: ids.draw }))).resolves.toEqual({
+      error: "La fecha límite para reclamar este premio ya venció.",
+    });
+  });
+
+  it("confirms the pending winner and immediately draws the next prize", async () => {
+    mocks.confirmDrawAndNotify.mockResolvedValue({ draw: { id: ids.draw }, emailStatus: "disabled" });
+    mocks.drawNextRafflePrize.mockResolvedValue({ id: "next-draw" });
+
+    await expect(confirmAndDrawNextPrizeAction(form({
+      eventId: ids.event,
+      drawId: ids.draw,
+      idempotencyKey: "55555555-5555-4555-8555-555555555555",
+    }))).resolves.toEqual({ success: "Ganador confirmado. Siguiente premio sorteado." });
+
+    expect(mocks.confirmDrawAndNotify).toHaveBeenCalledWith({
+      drawId: ids.draw,
+      eventId: ids.event,
+      organizationId: "org-1",
+      actor: { userId: "admin-1", email: "admin@example.com" },
+      allowExpiredDeadline: true,
+    });
+    expect(mocks.drawNextRafflePrize).toHaveBeenCalledWith({
+      eventId: ids.event,
+      organizationId: "org-1",
+      actor: { userId: "admin-1", email: "admin@example.com" },
+      idempotencyKey: "55555555-5555-4555-8555-555555555555",
+    });
+  });
+
+  it("invalidates an absent winner and immediately draws a replacement", async () => {
+    mocks.invalidateDraw.mockResolvedValue({ id: ids.draw });
+    mocks.drawPrizeUnit.mockResolvedValue({ id: "replacement-draw" });
+
+    await expect(invalidateAndDrawPrizeAction(form({
+      eventId: ids.event,
+      drawId: ids.draw,
+      prizeId: ids.prize,
+      resolution: "absence",
+      idempotencyKey: "55555555-5555-4555-8555-555555555555",
+    }))).resolves.toEqual({ success: "Participante descartado. Nuevo ganador sorteado." });
+
+    expect(mocks.invalidateDraw).toHaveBeenCalledWith({
+      drawId: ids.draw,
+      eventId: ids.event,
+      organizationId: "org-1",
+      actor: { userId: "admin-1", email: "admin@example.com" },
+      reason: "absence",
+    });
+    expect(mocks.drawPrizeUnit).toHaveBeenCalledWith({
+      eventId: ids.event,
+      organizationId: "org-1",
+      prizeId: ids.prize,
+      actor: { userId: "admin-1", email: "admin@example.com" },
+      idempotencyKey: "55555555-5555-4555-8555-555555555555",
+      requiredDrawMode: "manual",
+    });
+  });
+
+  it("confirms the pending winner and immediately draws another unit of the same prize", async () => {
+    mocks.confirmDrawAndNotify.mockResolvedValue({ draw: { id: ids.draw }, emailStatus: "sent" });
+    mocks.drawPrizeUnit.mockResolvedValue({ id: "next-draw" });
+
+    await expect(confirmAndDrawPrizeAction(form({
+      eventId: ids.event,
+      drawId: ids.draw,
+      prizeId: ids.prize,
+      idempotencyKey: "55555555-5555-4555-8555-555555555555",
+    }))).resolves.toEqual({ success: "Ganador confirmado. Nueva unidad sorteada." });
+
+    expect(mocks.drawPrizeUnit).toHaveBeenCalledWith({
+      eventId: ids.event,
+      organizationId: "org-1",
+      prizeId: ids.prize,
+      actor: { userId: "admin-1", email: "admin@example.com" },
+      idempotencyKey: "55555555-5555-4555-8555-555555555555",
+      requiredDrawMode: "manual",
     });
   });
 

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { eventAttendees, events } from "@/modules/events/db";
 import { organizations, users } from "@/modules/users/db";
 
@@ -27,6 +27,8 @@ export const raffles = pgTable(
     eventId: uuid("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
     status: raffleStatus("status").notNull().default("not_configured"),
     drawMode: raffleDrawMode("draw_mode").notNull().default("manual"),
+    sendWinnerEmail: boolean("send_winner_email").notNull().default(false),
+    requireCheckInForDraw: boolean("require_check_in_for_draw").notNull().default(true),
     stageTokenHash: text("stage_token_hash"),
     stageBackgroundColor: text("stage_background_color").notNull().default("#0b0d12"),
     stageAccentColor: text("stage_accent_color").notNull().default("#bef264"),
@@ -74,6 +76,7 @@ export const raffleDraws = pgTable(
     attendeeCompany: text("attendee_company"),
     eligibleAttendeeIds: jsonb("eligible_attendee_ids").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
     eligibleCount: integer("eligible_count").notNull(),
+    sendWinnerEmail: boolean("send_winner_email").notNull().default(true),
     status: raffleDrawStatus("status").notNull().default("pending_reveal"),
     drawnAt: timestamp("drawn_at", { withTimezone: true }).notNull().defaultNow(),
     revealedAt: timestamp("revealed_at", { withTimezone: true }),
@@ -95,7 +98,7 @@ export const raffleAudit = pgTable("raffle_audit", {
   organizationId: uuid("organization_id").notNull().references(() => organizations.id),
   raffleId: uuid("raffle_id").notNull().references(() => raffles.id, { onDelete: "cascade" }),
   eventId: uuid("event_id").notNull().references(() => events.id),
-  prizeId: uuid("prize_id").references(() => rafflePrizes.id),
+  prizeId: uuid("prize_id").references(() => rafflePrizes.id, { onDelete: "set null" }),
   drawId: uuid("draw_id").references(() => raffleDraws.id),
     actorUserId: uuid("actor_user_id").references(() => users.id, { onDelete: "cascade" }),
     actorEmail: text("actor_email").notNull(),

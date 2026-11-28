@@ -1,0 +1,2 @@
+ALTER TABLE "raffle_draws" ADD COLUMN "send_winner_email" boolean DEFAULT true NOT NULL;--> statement-breakpoint
+ALTER TABLE "raffle_prizes" ADD COLUMN "send_winner_email" boolean DEFAULT true NOT NULL;

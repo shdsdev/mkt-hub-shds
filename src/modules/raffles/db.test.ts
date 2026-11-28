@@ -38,12 +38,25 @@ describe("raffles schema", () => {
     expect(indexes.find((index) => index.config.name === "raffles_event_unique")?.config.unique).toBe(true);
   });
 
+  it("keeps audit rows when a never-drawn prize is deleted", () => {
+    const { foreignKeys } = getTableConfig(raffleAudit);
+    const prizeForeignKey = foreignKeys.find((foreignKey) => foreignKey.reference().columns.some((column) => column.name === "prize_id"));
+
+    expect(prizeForeignKey?.onDelete).toBe("set null");
+  });
+
   it("stores draw eligibility and winner snapshots", () => {
     expect(raffleDraws.eligibleAttendeeIds.notNull).toBe(true);
     expect(raffleDraws.eligibleCount.notNull).toBe(true);
     expect(raffleDraws.attendeeName.notNull).toBe(true);
     expect(raffleDraws.attendeeEmail.notNull).toBe(true);
     expect(raffleDraws.attendeeCode.notNull).toBe(true);
+    expect(raffleDraws.sendWinnerEmail.notNull).toBe(true);
+    expect(raffleDraws.sendWinnerEmail.hasDefault).toBe(true);
+    expect(raffles.sendWinnerEmail.notNull).toBe(true);
+    expect(raffles.sendWinnerEmail.hasDefault).toBe(true);
+    expect(raffles.requireCheckInForDraw.notNull).toBe(true);
+    expect(raffles.requireCheckInForDraw.hasDefault).toBe(true);
   });
 
   it("defines positive quantity and bounded drawn quantity checks", () => {

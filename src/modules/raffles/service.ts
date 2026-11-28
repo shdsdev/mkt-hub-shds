@@ -66,13 +66,13 @@ export function getPrizeQuantityAfterDecrease(quantity: number, drawnQuantity: n
 export function selectEligibleWinners<T extends { id: string }>(
   eligible: T[],
   winnerPolicy: "include_winners" | "exclude_winners",
-  prizeId: string,
-  prior: Array<{ prizeId: string; attendeeId: string; status: string }>,
+  _prizeId: string,
+  prior: Array<{ prizeId: string; attendeeId: string; status: string; reason?: string | null }>,
 ): T[] {
-  if (winnerPolicy === "include_winners") return eligible;
   const excluded = new Set(
     prior
-      .filter((draw) => draw.prizeId === prizeId && draw.status !== "invalidated")
+      .filter((draw) => draw.status !== "invalidated" || draw.reason === "absence")
+      .filter((draw) => winnerPolicy === "exclude_winners" || draw.reason === "absence")
       .map((draw) => draw.attendeeId),
   );
   return eligible.filter((attendee) => !excluded.has(attendee.id));
@@ -153,9 +153,14 @@ export async function getRaffleForStageToken(eventId: string, token: string): Pr
 export type RaffleStageState = {
   event: { id: string; name: string };
   prizes: Array<{ id: string; name: string; quantity: number; drawnQuantity: number; status: string }>;
-  draw: { id: string; prizeId: string; status: string; attendeeName: string; attendeeCompany: string | null; attendeeCode: string; drawnAt: Date } | null;
+  draw: { id: string; prizeId: string; status: string; reason: string | null; attendeeName: string; attendeeCompany: string | null; attendeeCode: string; drawnAt: Date } | null;
   theme: ReturnType<typeof normalizeRaffleStageTheme>;
 };
+
+export function sanitizeRaffleStageDraw<T extends { status: string; attendeeName: string; attendeeCompany: string | null; attendeeCode: string }>(draw: T): T {
+  if (draw.status !== "invalidated") return draw;
+  return { ...draw, attendeeName: "", attendeeCompany: null, attendeeCode: "" };
+}
 
 export async function getRaffleStageState(eventId: string, token: string): Promise<RaffleStageState | undefined> {
   const raffle = await getRaffleForStageToken(eventId, token);
@@ -163,17 +168,26 @@ export async function getRaffleStageState(eventId: string, token: string): Promi
   const [event] = await db.select({ id: events.id, name: events.name }).from(events).where(and(eq(events.id, eventId), eq(events.organizationId, raffle.organizationId))).limit(1);
   if (!event) return undefined;
   const prizes = await db.select({ id: rafflePrizes.id, name: rafflePrizes.name, quantity: rafflePrizes.quantity, drawnQuantity: rafflePrizes.drawnQuantity, status: rafflePrizes.status }).from(rafflePrizes).where(eq(rafflePrizes.raffleId, raffle.id)).orderBy(asc(rafflePrizes.createdAt));
-  const draws = await db.select({ id: raffleDraws.id, prizeId: raffleDraws.prizeId, status: raffleDraws.status, attendeeName: raffleDraws.attendeeName, attendeeCompany: raffleDraws.attendeeCompany, attendeeCode: raffleDraws.attendeeCode, drawnAt: raffleDraws.drawnAt }).from(raffleDraws).where(and(eq(raffleDraws.raffleId, raffle.id), ne(raffleDraws.status, "invalidated"))).orderBy(asc(raffleDraws.drawnAt));
+  const draws = await db.select({ id: raffleDraws.id, prizeId: raffleDraws.prizeId, status: raffleDraws.status, reason: raffleDraws.reason, attendeeName: raffleDraws.attendeeName, attendeeCompany: raffleDraws.attendeeCompany, attendeeCode: raffleDraws.attendeeCode, drawnAt: raffleDraws.drawnAt }).from(raffleDraws).where(eq(raffleDraws.raffleId, raffle.id)).orderBy(asc(raffleDraws.drawnAt));
   return {
     event,
     prizes,
-    draw: draws.at(-1) ?? null,
+    draw: draws.at(-1) ? sanitizeRaffleStageDraw(draws.at(-1)!) : null,
     theme: normalizeRaffleStageTheme(raffle),
   };
 }
 
 export function selectNextRafflePrize<T extends { status: string; drawnQuantity: number; quantity: number }>(prizes: T[]): T | undefined {
   return prizes.find((item) => item.status !== "paused" && item.status !== "finished" && item.drawnQuantity < item.quantity);
+}
+
+export function hasUnresolvedDraw(draws: Array<{ status: string }>): boolean {
+  const latest = draws.at(-1);
+  return latest?.status === "pending_reveal" || latest?.status === "revealed";
+}
+
+export function isRaffleDrawConfirmed(status: string): boolean {
+  return status === "claimed";
 }
 
 export async function updateRaffleDrawMode(input: {
@@ -196,6 +210,60 @@ export async function updateRaffleDrawMode(input: {
       actor: input.actor,
       action: "status_change",
       metadata: { change: "draw_mode", drawMode: input.drawMode },
+    });
+    return updated;
+  });
+}
+
+export async function updateRaffleEmailSetting(input: {
+  eventId: string;
+  organizationId: string;
+  raffleId: string;
+  sendWinnerEmail: boolean;
+  actor: RaffleActor;
+}): Promise<RaffleRow> {
+  return db.transaction(async (tx) => {
+    const raffle = await getScopedRaffleWithClient(tx, input.raffleId, input.organizationId);
+    if (!raffle || raffle.eventId !== input.eventId) throw new Error("Raffle not found");
+    await tx.execute(sql`SELECT ${raffles.id} FROM ${raffles} WHERE ${raffles.id} = ${raffle.id} FOR UPDATE`);
+    const [updated] = await tx.update(raffles).set({ sendWinnerEmail: input.sendWinnerEmail, updatedAt: new Date() }).where(and(eq(raffles.id, raffle.id), eq(raffles.sendWinnerEmail, raffle.sendWinnerEmail))).returning();
+    if (!updated) throw new Error("Raffle changed concurrently");
+    await insertAudit(tx, {
+      organizationId: input.organizationId,
+      raffleId: raffle.id,
+      eventId: raffle.eventId,
+      actor: input.actor,
+      action: "status_change",
+      metadata: { change: "send_winner_email", sendWinnerEmail: input.sendWinnerEmail },
+    });
+    return updated;
+  });
+}
+
+export async function updateRaffleCheckInRequirement(input: {
+  eventId: string;
+  organizationId: string;
+  raffleId: string;
+  requireCheckInForDraw: boolean;
+  actor: RaffleActor;
+}): Promise<RaffleRow> {
+  return db.transaction(async (tx) => {
+    const raffle = await getScopedRaffleWithClient(tx, input.raffleId, input.organizationId);
+    if (!raffle || raffle.eventId !== input.eventId) throw new Error("Raffle not found");
+    await tx.execute(sql`SELECT ${raffles.id} FROM ${raffles} WHERE ${raffles.id} = ${raffle.id} FOR UPDATE`);
+    const [updated] = await tx
+      .update(raffles)
+      .set({ requireCheckInForDraw: input.requireCheckInForDraw, updatedAt: new Date() })
+      .where(and(eq(raffles.id, raffle.id), eq(raffles.requireCheckInForDraw, raffle.requireCheckInForDraw)))
+      .returning();
+    if (!updated) throw new Error("Raffle changed concurrently");
+    await insertAudit(tx, {
+      organizationId: input.organizationId,
+      raffleId: raffle.id,
+      eventId: raffle.eventId,
+      actor: input.actor,
+      action: "status_change",
+      metadata: { change: "require_check_in_for_draw", requireCheckInForDraw: input.requireCheckInForDraw },
     });
     return updated;
   });
@@ -356,6 +424,19 @@ export async function updatePrize(input: {
   });
 }
 
+export async function deletePrize(input: { eventId: string; organizationId: string; raffleId: string; prizeId: string; actor: RaffleActor }): Promise<void> {
+  return db.transaction(async (tx) => {
+    const rows = await tx.select({ raffle: raffles, prize: rafflePrizes }).from(rafflePrizes).innerJoin(raffles, eq(raffles.id, rafflePrizes.raffleId)).where(and(eq(rafflePrizes.id, input.prizeId), eq(rafflePrizes.raffleId, input.raffleId), eq(rafflePrizes.organizationId, input.organizationId), eq(raffles.eventId, input.eventId), eq(raffles.organizationId, input.organizationId))).limit(1);
+    const scoped = rows[0];
+    if (!scoped) throw new Error("Prize not found");
+    await lockRaffleAndPrize(tx, scoped.raffle.id, scoped.prize.id);
+    const history = await tx.select({ id: raffleDraws.id }).from(raffleDraws).where(and(eq(raffleDraws.prizeId, scoped.prize.id), eq(raffleDraws.eventId, input.eventId), eq(raffleDraws.organizationId, input.organizationId))).limit(1);
+    if (history.length) throw new Error("Prize has draw history");
+    await tx.delete(rafflePrizes).where(and(eq(rafflePrizes.id, scoped.prize.id), eq(rafflePrizes.raffleId, scoped.raffle.id), eq(rafflePrizes.organizationId, input.organizationId)));
+    await insertAudit(tx, { organizationId: input.organizationId, raffleId: scoped.raffle.id, eventId: input.eventId, actor: input.actor, action: "prize_change", metadata: { change: "deleted", prizeId: scoped.prize.id, prizeName: scoped.prize.name } });
+  });
+}
+
 export async function increasePrizeQuantity(input: { prizeId: string; raffleId: string; organizationId: string; actorUserId: string; actorEmail: string; amount: number }): Promise<RafflePrizeRow> {
   if (!Number.isInteger(input.amount) || input.amount < 1) throw new Error("Quantity increase must be positive");
   return db.transaction(async (tx) => {
@@ -408,16 +489,16 @@ export type EligibleAttendee = {
   company: string | null;
 };
 
-async function listEligibleAttendeesWithClient(client: RaffleClient, input: { eventId: string; organizationId: string; filters?: RaffleFilters }): Promise<EligibleAttendee[]> {
+async function listEligibleAttendeesWithClient(client: RaffleClient, input: { eventId: string; organizationId: string; filters?: RaffleFilters; requireCheckInForDraw?: boolean }): Promise<EligibleAttendee[]> {
   const filters = filtersSchema.parse(input.filters ?? {});
   const conditions = [
     eq(eventAttendees.eventId, input.eventId),
     eq(eventAttendees.organizationId, input.organizationId),
-    isNotNull(eventAttendees.checkedInAt),
     eq(eventAttendees.isActive, true),
     ne(eventRegistrations.status, "cancelled"),
     ne(eventRegistrations.status, "waitlisted"),
   ];
+  if (input.requireCheckInForDraw ?? true) conditions.push(isNotNull(eventAttendees.checkedInAt));
   if (filters.occupation) conditions.push(eq(eventAttendees.occupation, filters.occupation));
   if (filters.clientBrands?.length) conditions.push(sql`${eventRegistrations.clientBrands} @> ${JSON.stringify(filters.clientBrands)}::jsonb`);
   if (filters.interests?.length) conditions.push(sql`${eventRegistrations.interests} @> ${JSON.stringify(filters.interests)}::jsonb`);
@@ -425,7 +506,7 @@ async function listEligibleAttendeesWithClient(client: RaffleClient, input: { ev
   return rows.map(({ attendee }) => ({ id: attendee.id, fullName: attendee.fullName, email: attendee.email, backupCode: attendee.backupCode, occupation: attendee.occupation, company: attendee.company }));
 }
 
-export async function listEligibleAttendees(input: { eventId: string; organizationId: string; filters?: RaffleFilters }): Promise<EligibleAttendee[]> {
+export async function listEligibleAttendees(input: { eventId: string; organizationId: string; filters?: RaffleFilters; requireCheckInForDraw?: boolean }): Promise<EligibleAttendee[]> {
   return listEligibleAttendeesWithClient(db, input);
 }
 
@@ -454,8 +535,10 @@ export async function drawPrizeUnit(input: {
     if (raffle.status === "paused") throw new Error("Raffle is paused");
     if (prize.status === "paused") throw new Error("Prize is paused");
     if (prize.drawnQuantity >= prize.quantity) throw new Error("Prize is exhausted");
-    const allEligible = await listEligibleAttendeesWithClient(tx, { eventId: input.eventId, organizationId: input.organizationId, filters: input.filters });
-    const prior = await tx.select({ prizeId: raffleDraws.prizeId, attendeeId: raffleDraws.attendeeId, status: raffleDraws.status }).from(raffleDraws).where(and(eq(raffleDraws.raffleId, raffle.id), ne(raffleDraws.status, "invalidated")));
+    const [latest] = await tx.select({ status: raffleDraws.status }).from(raffleDraws).where(eq(raffleDraws.raffleId, raffle.id)).orderBy(sql`${raffleDraws.drawnAt} desc`).limit(1);
+    if (latest && hasUnresolvedDraw([latest])) throw new Error("Previous draw must be confirmed");
+    const allEligible = await listEligibleAttendeesWithClient(tx, { eventId: input.eventId, organizationId: input.organizationId, filters: input.filters, requireCheckInForDraw: raffle.requireCheckInForDraw });
+    const prior = await tx.select({ prizeId: raffleDraws.prizeId, attendeeId: raffleDraws.attendeeId, status: raffleDraws.status, reason: raffleDraws.reason }).from(raffleDraws).where(eq(raffleDraws.raffleId, raffle.id));
     const eligible = selectEligibleWinners(allEligible, prize.winnerPolicy, prize.id, prior);
     if (!eligible.length) throw new Error("No eligible attendees");
     const winner = eligible[rng(eligible.length)];
@@ -469,6 +552,7 @@ export async function drawPrizeUnit(input: {
       attendeeEmail: winner.email,
       attendeeCode: winner.backupCode,
       attendeeCompany: winner.company,
+      sendWinnerEmail: raffle.sendWinnerEmail,
       eligibleAttendeeIds: eligible.map((attendee) => attendee.id),
       eligibleCount: eligible.length,
       idempotencyKey: input.idempotencyKey,
@@ -522,7 +606,7 @@ export async function invalidateDraw(input: { drawId: string; eventId: string; o
   });
 }
 
-async function claimDrawWithClient(client: RaffleClient, input: { drawId: string; eventId: string; organizationId: string; actor: RaffleActor; note?: string; now?: Date }): Promise<RaffleDrawRow> {
+async function claimDrawWithClient(client: RaffleClient, input: { drawId: string; eventId: string; organizationId: string; actor: RaffleActor; note?: string; now?: Date; allowExpiredDeadline?: boolean }): Promise<RaffleDrawRow> {
   const result = await (async () => {
     const initial = await getScopedDraw(client, input.drawId, input.eventId, input.organizationId);
     if (!initial) throw new Error("Draw not found");
@@ -533,7 +617,7 @@ async function claimDrawWithClient(client: RaffleClient, input: { drawId: string
     const [prize] = await client.select().from(rafflePrizes).where(eq(rafflePrizes.id, draw.prizeId)).limit(1);
     if (!prize) throw new Error("Prize not found");
     const now = input.now ?? new Date();
-    if (isClaimDeadlinePassed(prize.claimDeadlineAt, now)) {
+    if (isClaimDeadlinePassed(prize.claimDeadlineAt, now) && !input.allowExpiredDeadline) {
       const [unclaimed] = await client.update(raffleDraws).set({ status: "unclaimed", updatedAt: now }).where(and(eq(raffleDraws.id, draw.id), eq(raffleDraws.status, "revealed"))).returning();
       if (!unclaimed) throw new Error("Draw changed concurrently");
       await client.update(rafflePrizes).set({ drawnQuantity: sql`greatest(0, ${rafflePrizes.drawnQuantity} - 1)`, status: getPrizeStatusAfterReleasedUnit(prize.status, prize.drawnQuantity - 1), updatedAt: now }).where(and(eq(rafflePrizes.id, prize.id), sql`${rafflePrizes.drawnQuantity} > 0`));
@@ -557,11 +641,11 @@ async function claimDrawWithClient(client: RaffleClient, input: { drawId: string
   return result.draw;
 }
 
-export async function claimDraw(input: { drawId: string; eventId: string; organizationId: string; actor: RaffleActor; note?: string; now?: Date }): Promise<RaffleDrawRow> {
+export async function claimDraw(input: { drawId: string; eventId: string; organizationId: string; actor: RaffleActor; note?: string; now?: Date; allowExpiredDeadline?: boolean }): Promise<RaffleDrawRow> {
   return db.transaction((tx) => claimDrawWithClient(tx, input));
 }
 
-export async function confirmDrawAndNotify(input: { drawId: string; eventId: string; organizationId: string; actor: RaffleActor }): Promise<RaffleDrawRow> {
+export async function confirmDrawAndNotify(input: { drawId: string; eventId: string; organizationId: string; actor: RaffleActor; allowExpiredDeadline?: boolean }): Promise<{ draw: RaffleDrawRow; emailStatus: "sent" | "failed" | "disabled" }> {
   const initial = await getScopedDraw(db, input.drawId, input.eventId, input.organizationId);
   if (!initial) throw new Error("Draw not found");
   if (initial.status === "invalidated" || initial.status === "unclaimed") throw new Error("Draw cannot be confirmed");
@@ -570,8 +654,13 @@ export async function confirmDrawAndNotify(input: { drawId: string; eventId: str
   const rows = await db.select({ draw: raffleDraws, prize: rafflePrizes, event: events }).from(raffleDraws).innerJoin(rafflePrizes, eq(rafflePrizes.id, raffleDraws.prizeId)).innerJoin(events, eq(events.id, raffleDraws.eventId)).where(and(eq(raffleDraws.id, draw.id), eq(raffleDraws.organizationId, input.organizationId))).limit(1);
   const scoped = rows[0];
   if (!scoped) throw new Error("Draw not found");
-  await sendRaffleWinnerEmail({ organizationId: input.organizationId, drawId: draw.id, to: draw.attendeeEmail, winnerName: draw.attendeeName, eventName: scoped.event.name, prizeName: scoped.prize.name, redemptionCode: draw.attendeeCode, reason: null, instructions: scoped.prize.instructions, claimDeadlineAt: scoped.prize.claimDeadlineAt });
-  return draw;
+  if (draw.sendWinnerEmail === false) return { draw, emailStatus: "disabled" };
+  try {
+    await sendRaffleWinnerEmail({ organizationId: input.organizationId, drawId: draw.id, to: draw.attendeeEmail, winnerName: draw.attendeeName, eventName: scoped.event.name, prizeName: scoped.prize.name, redemptionCode: draw.attendeeCode, reason: null, instructions: scoped.prize.instructions, claimDeadlineAt: scoped.prize.claimDeadlineAt });
+    return { draw, emailStatus: "sent" };
+  } catch {
+    return { draw, emailStatus: "failed" };
+  }
 }
 
 export type HcsRaffleClaimActor = Extract<RaffleActor, { type: "hcs" }>;
@@ -637,6 +726,7 @@ export async function resendHcsWinnerEmail(input: {
   const scoped = rows[0];
   if (!scoped) throw Object.assign(new Error("Draw not found"), { status: 404 });
   if (scoped.draw.status === "invalidated") throw Object.assign(new Error("Draw invalidated"), { status: 409 });
+  if (scoped.draw.sendWinnerEmail === false) throw Object.assign(new Error("Winner email disabled for this draw"), { status: 409 });
 
   try {
     const email = await sendRaffleWinnerEmail({

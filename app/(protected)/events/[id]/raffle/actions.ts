@@ -8,6 +8,7 @@ import { isActive } from "@/modules/users";
 import {
   confirmDrawAndNotify,
   createPrize,
+  deletePrize,
   drawPrizeUnit,
   drawNextRafflePrize,
   increasePrizeQuantity,
@@ -18,10 +19,12 @@ import {
   updateRaffleStageTheme,
   updateRaffleDrawMode,
   updatePrize,
+  updateRaffleEmailSetting,
+  updateRaffleCheckInRequirement,
 } from "@/modules/raffles";
 import { normalizeRaffleStageTheme } from "@/lib/raffle-stage-theme";
 
-export type RaffleActionState = { error?: string; success?: string; stageUrl?: string };
+export type RaffleActionState = { error?: string; success?: string; warning?: string; stageUrl?: string };
 
 const uuid = z.string().uuid();
 const eventFields = z.object({ eventId: uuid });
@@ -57,10 +60,36 @@ function route(eventId: string) {
 }
 
 function failure(error: unknown): RaffleActionState {
-  if (error instanceof Error && error.message === "No eligible attendees") return { error: "No hay asistentes elegibles con los filtros seleccionados." };
-  if (error instanceof Error && error.message === "Prize quantity cannot be lower than drawn units") return { error: "No puedes quitar unidades que ya fueron sorteadas." };
-  if (error instanceof Error && error.message === "Prize quantity must be positive") return { error: "El premio debe conservar al menos una unidad." };
-  return { error: error instanceof Error ? error.message : "No se pudo actualizar el sorteo." };
+  const messages: Record<string, string> = {
+    "No eligible attendees": "No hay asistentes elegibles con los filtros seleccionados.",
+    "Quantity decrease must be positive": "La cantidad a quitar debe ser mayor que cero.",
+    "Prize quantity cannot be lower than drawn units": "No puedes quitar unidades que ya fueron sorteadas.",
+    "Prize quantity must be positive": "El premio debe conservar al menos una unidad.",
+    "Quantity increase must be positive": "La cantidad a agregar debe ser mayor que cero.",
+    "Prize has draw history": "No puedes eliminar un premio que ya tiene historial de sorteos.",
+    "Prize email setting cannot change while a draw is pending": "No puedes cambiar el correo mientras haya un resultado pendiente de resolver.",
+    "Raffle not found": "No se encontró el sorteo.",
+    "Raffle changed concurrently": "El sorteo cambió mientras guardabas. Actualiza la página e inténtalo de nuevo.",
+    "Event not found": "No se encontró el evento.",
+    "Raffle could not be created": "No se pudo crear la configuración del sorteo.",
+    "Prize not found": "No se encontró el premio.",
+    "Prize changed concurrently": "El premio cambió mientras guardabas. Actualiza la página e inténtalo de nuevo.",
+    "Draw mode changed. Refresh the raffle panel and try again.": "El modo de sorteo cambió. Actualiza la sección e inténtalo de nuevo.",
+    "Raffle is paused": "El sorteo está pausado.",
+    "Prize is paused": "El premio está pausado.",
+    "Prize is exhausted": "Este premio ya no tiene unidades disponibles.",
+    "Prize was exhausted concurrently": "La última unidad del premio acaba de ser sorteada.",
+    "Previous draw must be confirmed": "Primero debes confirmar o invalidar el resultado anterior.",
+    "No prizes available": "No hay premios disponibles para sortear.",
+    "Draw not found": "No se encontró el resultado.",
+    "Draw changed concurrently": "El resultado cambió mientras guardabas. Actualiza la página e inténtalo de nuevo.",
+    "Draw cannot be claimed": "Este resultado no puede marcarse como entregado.",
+    "Draw cannot be confirmed": "Este resultado no puede confirmarse.",
+    "Claim deadline has passed": "La fecha límite para reclamar este premio ya venció.",
+    "Winner email disabled for this draw": "El correo para este ganador está desactivado.",
+  };
+  const rawMessage = error instanceof Error ? error.message : "";
+  return { error: messages[rawMessage] ?? "No se pudo completar la operación. Inténtalo de nuevo." };
 }
 
 export async function createPrizeAction(_state: RaffleActionState, formData: FormData): Promise<RaffleActionState> {
@@ -98,6 +127,54 @@ export async function togglePrizeAction(formData: FormData): Promise<RaffleActio
     revalidatePath(route(parsed.data.eventId));
     return { success: parsed.data.status === "paused" ? "Premio pausado." : "Premio reanudado." };
   } catch (error) { return failure(error); }
+}
+
+export async function deletePrizeAction(formData: FormData): Promise<RaffleActionState> {
+  const parsed = prizeBase.extend({ prizeId: uuid, confirmation: z.literal("delete") }).safeParse({ eventId: value(formData, "eventId"), raffleId: value(formData, "raffleId"), prizeId: value(formData, "prizeId"), confirmation: value(formData, "confirmation") });
+  if (!parsed.success) return { error: "Confirma que deseas eliminar este premio." };
+  const user = await requireRaffleAdmin(parsed.data.eventId);
+  if (!user) return { error: "No tienes permiso para administrar este sorteo." };
+  try {
+    await deletePrize({ eventId: parsed.data.eventId, raffleId: parsed.data.raffleId, prizeId: parsed.data.prizeId, organizationId: user.profile.organizationId, actor: { userId: user.id, email: user.email } });
+    revalidatePath(route(parsed.data.eventId));
+    return { success: "Premio eliminado." };
+  } catch (error) { return failure(error); }
+}
+
+export async function updateRaffleEmailAction(formData: FormData): Promise<RaffleActionState> {
+  const parsed = prizeBase.pick({ eventId: true, raffleId: true }).extend({ sendWinnerEmail: z.enum(["true", "false"]).transform((value) => value === "true") }).safeParse({ eventId: value(formData, "eventId"), raffleId: value(formData, "raffleId"), sendWinnerEmail: value(formData, "sendWinnerEmail") });
+  if (!parsed.success) return { error: "Configuración de correo inválida." };
+  const user = await requireRaffleAdmin(parsed.data.eventId);
+  if (!user) return { error: "No tienes permiso para administrar este sorteo." };
+  try {
+    await updateRaffleEmailSetting({ ...parsed.data, organizationId: user.profile.organizationId, actor: { userId: user.id, email: user.email } });
+    revalidatePath(route(parsed.data.eventId));
+    return { success: "Configuración de correo actualizada." };
+  } catch (error) { return failure(error); }
+}
+
+export async function updateRaffleCheckInAction(formData: FormData): Promise<RaffleActionState> {
+  const parsed = prizeBase.pick({ eventId: true, raffleId: true }).extend({
+    requireCheckInForDraw: z.enum(["true", "false"]).transform((value) => value === "true"),
+  }).safeParse({
+    eventId: value(formData, "eventId"),
+    raffleId: value(formData, "raffleId"),
+    requireCheckInForDraw: value(formData, "requireCheckInForDraw"),
+  });
+  if (!parsed.success) return { error: "Configuración de presencia inválida." };
+  const user = await requireRaffleAdmin(parsed.data.eventId);
+  if (!user) return { error: "No tienes permiso para administrar este sorteo." };
+  try {
+    await updateRaffleCheckInRequirement({
+      ...parsed.data,
+      organizationId: user.profile.organizationId,
+      actor: { userId: user.id, email: user.email },
+    });
+    revalidatePath(route(parsed.data.eventId));
+    return { success: "Configuración de presencia actualizada." };
+  } catch (error) {
+    return failure(error);
+  }
 }
 
 export async function increasePrizeQuantityAction(formData: FormData): Promise<RaffleActionState> {
@@ -151,6 +228,123 @@ export async function drawNextPrizeAction(formData: FormData): Promise<RaffleAct
     revalidatePath(route(parsed.data.eventId));
     return { success: "Siguiente premio sorteado. Revela el resultado para continuar." };
   } catch (error) { return failure(error); }
+}
+
+export async function confirmAndDrawNextPrizeAction(formData: FormData): Promise<RaffleActionState> {
+  const parsed = eventFields.extend({ drawId: uuid, idempotencyKey: z.string().uuid().optional() }).safeParse({
+    eventId: value(formData, "eventId"),
+    drawId: value(formData, "drawId"),
+    idempotencyKey: value(formData, "idempotencyKey") || undefined,
+  });
+  if (!parsed.success) return { error: "Resultado inválido." };
+  const user = await requireRaffleAdmin(parsed.data.eventId);
+  if (!user) return { error: "No tienes permiso para administrar este sorteo." };
+
+  try {
+    await confirmDrawAndNotify({
+      drawId: parsed.data.drawId,
+      eventId: parsed.data.eventId,
+      organizationId: user.profile.organizationId,
+      actor: { userId: user.id, email: user.email },
+      allowExpiredDeadline: true,
+    });
+    try {
+      await drawNextRafflePrize({
+        eventId: parsed.data.eventId,
+        organizationId: user.profile.organizationId,
+        actor: { userId: user.id, email: user.email },
+        idempotencyKey: parsed.data.idempotencyKey ?? crypto.randomUUID(),
+      });
+    } catch (error) {
+      if (error instanceof Error && error.message === "No prizes available") {
+        revalidatePath(route(parsed.data.eventId));
+        return { success: "Ganador confirmado. No quedan premios pendientes." };
+      }
+      throw error;
+    }
+    revalidatePath(route(parsed.data.eventId));
+    return { success: "Ganador confirmado. Siguiente premio sorteado." };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function invalidateAndDrawPrizeAction(formData: FormData): Promise<RaffleActionState> {
+  const parsed = eventFields.extend({
+    drawId: uuid,
+    prizeId: uuid,
+    resolution: z.literal("absence"),
+    idempotencyKey: z.string().uuid().optional(),
+  }).safeParse({
+    eventId: value(formData, "eventId"),
+    drawId: value(formData, "drawId"),
+    prizeId: value(formData, "prizeId"),
+    resolution: value(formData, "resolution"),
+    idempotencyKey: value(formData, "idempotencyKey") || undefined,
+  });
+  if (!parsed.success) return { error: "Resultado inválido." };
+  const user = await requireRaffleAdmin(parsed.data.eventId);
+  if (!user) return { error: "No tienes permiso para administrar este sorteo." };
+
+  try {
+    await invalidateDraw({
+      drawId: parsed.data.drawId,
+      eventId: parsed.data.eventId,
+      organizationId: user.profile.organizationId,
+      actor: { userId: user.id, email: user.email },
+      reason: parsed.data.resolution,
+    });
+    await drawPrizeUnit({
+      eventId: parsed.data.eventId,
+      organizationId: user.profile.organizationId,
+      prizeId: parsed.data.prizeId,
+      actor: { userId: user.id, email: user.email },
+      idempotencyKey: parsed.data.idempotencyKey ?? crypto.randomUUID(),
+      requiredDrawMode: "manual",
+    });
+    revalidatePath(route(parsed.data.eventId));
+    return { success: "Participante descartado. Nuevo ganador sorteado." };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function confirmAndDrawPrizeAction(formData: FormData): Promise<RaffleActionState> {
+  const parsed = eventFields.extend({
+    drawId: uuid,
+    prizeId: uuid,
+    idempotencyKey: z.string().uuid().optional(),
+  }).safeParse({
+    eventId: value(formData, "eventId"),
+    drawId: value(formData, "drawId"),
+    prizeId: value(formData, "prizeId"),
+    idempotencyKey: value(formData, "idempotencyKey") || undefined,
+  });
+  if (!parsed.success) return { error: "Resultado inválido." };
+  const user = await requireRaffleAdmin(parsed.data.eventId);
+  if (!user) return { error: "No tienes permiso para administrar este sorteo." };
+
+  try {
+    await confirmDrawAndNotify({
+      drawId: parsed.data.drawId,
+      eventId: parsed.data.eventId,
+      organizationId: user.profile.organizationId,
+      actor: { userId: user.id, email: user.email },
+      allowExpiredDeadline: true,
+    });
+    await drawPrizeUnit({
+      eventId: parsed.data.eventId,
+      organizationId: user.profile.organizationId,
+      prizeId: parsed.data.prizeId,
+      actor: { userId: user.id, email: user.email },
+      idempotencyKey: parsed.data.idempotencyKey ?? crypto.randomUUID(),
+      requiredDrawMode: "manual",
+    });
+    revalidatePath(route(parsed.data.eventId));
+    return { success: "Ganador confirmado. Nueva unidad sorteada." };
+  } catch (error) {
+    return failure(error);
+  }
 }
 
 export async function updateRaffleDrawModeAction(_state: RaffleActionState, formData: FormData): Promise<RaffleActionState> {
@@ -223,10 +417,12 @@ async function drawMutation(formData: FormData, operation: "reveal" | "claim"): 
   if (!user) return { error: "No tienes permiso para administrar este sorteo." };
   const input = { drawId: parsed.data.drawId, eventId: parsed.data.eventId, organizationId: user.profile.organizationId, actor: { userId: user.id, email: user.email } };
   try {
-    if (operation === "reveal") await revealDraw(input);
-    else await confirmDrawAndNotify(input);
+    const result = operation === "reveal" ? await revealDraw(input) : await confirmDrawAndNotify({ ...input, allowExpiredDeadline: true });
     revalidatePath(route(parsed.data.eventId));
-    return { success: operation === "reveal" ? "Resultado revelado." : "Premio marcado como entregado." };
+    if (operation === "reveal") return { success: "Resultado revelado." };
+    if ("emailStatus" in result && result.emailStatus === "disabled") return { success: "Ganador confirmado. No se envió correo." };
+    if ("emailStatus" in result && result.emailStatus === "failed") return { success: "Ganador confirmado. El correo quedó pendiente de reenvío." };
+    return { success: "Premio marcado como entregado." };
   } catch (error) { return failure(error); }
 }
 
@@ -234,12 +430,12 @@ export async function revealDrawAction(formData: FormData) { return drawMutation
 export async function claimDrawAction(formData: FormData) { return drawMutation(formData, "claim"); }
 
 export async function invalidateDrawAction(formData: FormData): Promise<RaffleActionState> {
-  const parsed = eventFields.extend({ drawId: uuid, reason: z.string().trim().min(1).max(1000) }).safeParse({ eventId: value(formData, "eventId"), drawId: value(formData, "drawId"), reason: value(formData, "reason") });
+  const parsed = eventFields.extend({ drawId: uuid, resolution: z.enum(["absence", "operational_error"]), reason: z.string().trim().max(1000).optional() }).safeParse({ eventId: value(formData, "eventId"), drawId: value(formData, "drawId"), resolution: value(formData, "resolution"), reason: value(formData, "reason") || undefined });
   if (!parsed.success) return { error: "Indica el motivo de la invalidación." };
   const user = await requireRaffleAdmin(parsed.data.eventId);
   if (!user) return { error: "No tienes permiso para administrar este sorteo." };
   try {
-    await invalidateDraw({ drawId: parsed.data.drawId, eventId: parsed.data.eventId, organizationId: user.profile.organizationId, actor: { userId: user.id, email: user.email }, reason: parsed.data.reason });
+    await invalidateDraw({ drawId: parsed.data.drawId, eventId: parsed.data.eventId, organizationId: user.profile.organizationId, actor: { userId: user.id, email: user.email }, reason: parsed.data.resolution });
     revalidatePath(route(parsed.data.eventId));
     return { success: "Resultado invalidado y cantidad liberada." };
   } catch (error) { return failure(error); }
