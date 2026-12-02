@@ -589,6 +589,55 @@
       "when": 1795889104592,
       "tag": "0082_overconfident_morlocks",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1796072259897,
+      "tag": "0083_signature_generator_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1796072594042,
+      "tag": "0084_signature_catalog_kind_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1796074153536,
+      "tag": "0085_signature_collaborator_imports",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1796075000000,
+      "tag": "0086_signature_asset_maintenance_delete",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1796076000000,
+      "tag": "0087_signature_collaborator_names",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1796232155817,
+      "tag": "0088_signature_company_colors",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1796233000000,
+      "tag": "0089_external_signature_requests",
+      "breakpoints": true
     }
   ]
 }
