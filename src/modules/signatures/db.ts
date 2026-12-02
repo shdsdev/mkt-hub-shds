@@ -340,7 +340,7 @@ export const signatureExternalRequestDecisions = pgTable("signature_external_req
   organizationId: organization(),
   requestId: uuid("request_id").notNull(),
   lineId: uuid("line_id").notNull(),
-  actorId: uuid("actor_id").notNull().references(() => users.id),
+  actorId: uuid("actor_id").references(() => users.id),
   action: text("action").notNull(),
   note: text("note"),
   snapshot: snapshot(),
@@ -395,6 +395,8 @@ export const signatureExternalRequestSettings = pgTable("signature_external_requ
   authorizedDomains: jsonb("authorized_domains").$type<string[]>().notNull().default([]),
   availableProducts: jsonb("available_products").$type<("signature" | "profile")[]>().notNull().default(["signature", "profile"]),
   defaultDeliveryDestination: externalRequestDeliveryDestination("default_delivery_destination").notNull().default("requester"),
+  formTokenHash: text("form_token_hash").unique(),
+  formTokenCreatedAt: timestamp("form_token_created_at", { withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }).enableRLS();

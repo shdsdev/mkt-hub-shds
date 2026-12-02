@@ -103,7 +103,7 @@ CREATE TABLE IF NOT EXISTS "signature_external_request_decisions" (
   "organization_id" uuid NOT NULL,
   "request_id" uuid NOT NULL,
   "line_id" uuid NOT NULL,
-  "actor_id" uuid NOT NULL,
+  "actor_id" uuid,
   "action" text NOT NULL,
   "note" text,
   "snapshot" jsonb NOT NULL,
@@ -148,6 +148,8 @@ CREATE TABLE IF NOT EXISTS "signature_external_request_settings" (
   "authorized_domains" jsonb DEFAULT '[]'::jsonb NOT NULL,
   "available_products" jsonb DEFAULT '["signature","profile"]'::jsonb NOT NULL,
   "default_delivery_destination" "signature_external_request_delivery_destination" DEFAULT 'requester' NOT NULL,
+  "form_token_hash" text UNIQUE,
+  "form_token_created_at" timestamp with time zone,
   "created_at" timestamp with time zone DEFAULT now() NOT NULL,
   "updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );--> statement-breakpoint

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toExternalTrackingView, type ExternalRequestRecord } from "./external-request-repository";
+import { buildExternalRequestSnapshot, toExternalTrackingView, type ExternalRequestRecord } from "./external-request-repository";
 
 describe("external request repository serialization", () => {
   it("returns only requester-safe line state and correction notes", () => {
@@ -31,5 +31,22 @@ describe("external request repository serialization", () => {
         correctionNote: "Revisa el cargo.",
       }],
     });
+  });
+
+  it("creates one person with separate company lines and preserves product flags", () => {
+    const snapshot = buildExternalRequestSnapshot({
+      people: [{
+        fullName: "Ana Pérez",
+        companies: [
+          { companyId: "company-a", email: "ana.a@example.com", position: "Marketing", products: ["signature", "profile"] },
+          { companyId: "company-b", email: "ana.b@example.com", position: "Dirección", products: ["signature"] },
+        ],
+      }],
+    });
+
+    expect(snapshot.people).toHaveLength(1);
+    expect(snapshot.lines).toHaveLength(2);
+    expect(snapshot.lines.map(line => line.email)).toEqual(["ana.a@example.com", "ana.b@example.com"]);
+    expect(snapshot.lines[0].products).toEqual(["signature", "profile"]);
   });
 });

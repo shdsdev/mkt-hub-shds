@@ -44,8 +44,26 @@ export type ExternalTrackingView = {
     products: ExternalRequestProduct[];
     status: ExternalRequestLineStatus;
     correctionNote?: string | null;
+    editable?: { email: string; position: string };
   }>;
 };
+
+export function buildExternalRequestSnapshot(input: ExternalRequestInput) {
+  const people = input.people.map((person, index) => ({
+    index,
+    fullName: person.fullName,
+  }));
+  const lines = input.people.flatMap((person, personIndex) => person.companies.map(line => ({
+    personIndex,
+    companyId: line.companyId,
+    email: normalizeEmail(line.email),
+    position: line.position,
+    phone: line.phone ?? null,
+    extension: line.extension ?? null,
+    products: line.products,
+  })));
+  return { people, lines };
+}
 
 export function toExternalTrackingView(record: ExternalRequestRecord): ExternalTrackingView {
   return {
@@ -60,3 +78,5 @@ export function toExternalTrackingView(record: ExternalRequestRecord): ExternalT
     })),
   };
 }
+import { normalizeEmail } from "./external-request-verification";
+import type { ExternalRequestInput } from "./external-request-validation";
