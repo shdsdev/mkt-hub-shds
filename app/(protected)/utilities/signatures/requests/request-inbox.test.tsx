@@ -75,4 +75,20 @@ describe("request inbox", () => {
     expect(host?.textContent).toContain("Generando");
     expect(host?.textContent).not.toContain("generating");
   });
+
+  it("styles the approved badge and generation action visibly", async () => {
+    await renderInbox([{ ...row, lineStatus: "approved" }]);
+
+    const badge = host?.querySelector("span");
+    expect(badge?.className).toContain("bg-emerald");
+    expect(badge?.className).toContain("text-emerald");
+    expect(host?.querySelector<HTMLButtonElement>('button')?.textContent).toBe("Generar archivo");
+    expect(host?.querySelector<HTMLButtonElement>('button')?.disabled).toBe(false);
+  });
+
+  it("does not leave generation actionable while it is already running", async () => {
+    await renderInbox([{ ...row, lineStatus: "generating" }]);
+
+    expect(host?.querySelector<HTMLButtonElement>('button')?.disabled).toBe(true);
+  });
 });

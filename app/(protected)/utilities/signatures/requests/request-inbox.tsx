@@ -29,6 +29,14 @@ function getProductLabel(product: string) {
   return productLabels[product] ?? product;
 }
 
+function getLineStatusClass(status: string) {
+  if (status === "approved") return "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300";
+  if (status === "rejected" || status === "failed") return "border-destructive/40 bg-destructive/15 text-destructive";
+  if (status === "correction_required") return "border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300";
+  if (status === "generating" || status === "generated") return "border-primary/40 bg-primary/15 text-primary";
+  return "border-border bg-background/40 text-muted-foreground";
+}
+
 export function RequestInbox({ rows }: { rows: ExternalRequestInboxRow[] }) {
   const router = useRouter();
   const [visibleRows, setVisibleRows] = useState(rows);
@@ -83,12 +91,12 @@ export function RequestInbox({ rows }: { rows: ExternalRequestInboxRow[] }) {
       {visibleRows.length === 0 ? <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">No hay solicitudes pendientes.</p> : visibleRows.map(row => <article key={row.lineId} className="rounded-2xl border border-border bg-card p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div><h2 className="font-semibold">{row.fullName}</h2><p className="text-sm text-muted-foreground">{row.companyName} · {row.email}</p><p className="mt-1 text-sm">Cargo propuesto: {row.position}</p></div>
-          <span className="rounded-full border border-border px-2.5 py-1 text-xs">{getLineStatusLabel(row.lineStatus)}</span>
+          <span className={`rounded-full border px-2.5 py-1 text-xs ${getLineStatusClass(row.lineStatus)}`}>{getLineStatusLabel(row.lineStatus)}</span>
         </div>
         <p className="mt-3 text-sm text-muted-foreground">Solicitante: {row.requesterEmail} · Productos: {row.products.map(getProductLabel).join(" y ")}</p>
         <div className="mt-4 flex flex-wrap gap-2">
           {row.lineStatus === "approved" || row.lineStatus === "generating" || row.lineStatus === "generated"
-            ? <Button type="button" size="sm" variant="secondary" disabled={pending || row.lineStatus !== "approved"} onClick={() => generate(row.lineId)}>{pending ? "Generando…" : "Generar archivo"}</Button>
+            ? <Button type="button" size="sm" variant="default" className="bg-emerald-600 text-white hover:bg-emerald-500 dark:bg-emerald-500 dark:hover:bg-emerald-400" disabled={pending || row.lineStatus !== "approved"} onClick={() => generate(row.lineId)}>{pending ? "Generando…" : "Generar archivo"}</Button>
             : <>
               <Button type="button" size="sm" disabled={pending} onClick={() => decide(row.lineId, "approve", "La solicitud fue aprobada correctamente.")}>Aprobar</Button>
               <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => decide(row.lineId, "request_correction", "Se solicitó una corrección al solicitante.")}>Solicitar corrección</Button>
