@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import type { ExternalRequestInboxRow } from "@/modules/signatures";
+import { SignatureSectionNav } from "../signature-section-nav";
 import { decideExternalRequestLineAction, generateExternalRequestLineAction } from "./actions";
 
 const lineStatusLabels: Record<string, string> = {
@@ -87,11 +88,12 @@ export function RequestInbox({ rows }: { rows: ExternalRequestInboxRow[] }) {
       <p className="mt-2 text-sm text-muted-foreground">Revisa por colaborador y empresa antes de actualizar datos o generar archivos.</p>
       {feedback ? <p role={feedback.kind} aria-live="polite" className="mt-4 rounded-lg border border-border px-3 py-2 text-sm">{feedback.message}</p> : null}
     </header>
+    <SignatureSectionNav active="requests" />
     <section className="grid gap-3">
       {visibleRows.length === 0 ? <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">No hay solicitudes pendientes.</p> : visibleRows.map(row => <article key={row.lineId} className="rounded-2xl border border-border bg-card p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div><h2 className="font-semibold">{row.fullName}</h2><p className="text-sm text-muted-foreground">{row.companyName} · {row.email}</p><p className="mt-1 text-sm">Cargo propuesto: {row.position}</p></div>
-          <span className={`rounded-full border px-2.5 py-1 text-xs ${getLineStatusClass(row.lineStatus)}`}>{getLineStatusLabel(row.lineStatus)}</span>
+          <span data-status-badge className={`rounded-full border px-2.5 py-1 text-xs ${getLineStatusClass(row.lineStatus)}`}>{getLineStatusLabel(row.lineStatus)}</span>
         </div>
         <p className="mt-3 text-sm text-muted-foreground">Solicitante: {row.requesterEmail} · Productos: {row.products.map(getProductLabel).join(" y ")}</p>
         <div className="mt-4 flex flex-wrap gap-2">

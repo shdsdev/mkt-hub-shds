@@ -1,12 +1,11 @@
 "use client";
 
 import { useState, type KeyboardEvent } from "react";
-import Link from "next/link";
 import { Plus, Upload, Users, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { CompanyBadge } from "../company-badge";
+import { SignatureSectionNav } from "../signature-section-nav";
 import type { Collaborator, CollaboratorGenerationHistory, Company, CatalogEntry } from "@/modules/signatures";
 import { Choice } from "./choice";
 import { ImportPanel } from "./import-panel";
@@ -48,7 +47,7 @@ export function CollaboratorsScreen({ initialData }: { initialData: Data }) {
       <div className="flex min-w-0 flex-col gap-2"><p className="text-sm text-muted-foreground">Utilidades / Generador de firmas</p><h1 className="font-heading text-3xl font-semibold tracking-tight">Colaboradores</h1><p className="max-w-2xl text-sm text-muted-foreground">Un directorio compartido, con actividad independiente por empresa. No se generan archivos ni se envían correos al guardar o importar.</p></div>
       <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" onClick={() => { setImporting(!importing); setEditing(null); }}><Upload data-icon="inline-start" />Importar CSV / XLSX</Button><Button type="button" onClick={() => { setEditing("new"); setImporting(false); }}><Plus data-icon="inline-start" />Nuevo colaborador</Button></div>
     </header>
-     <nav aria-label="Secciones del generador" className="flex flex-wrap gap-2 border-b border-border pb-4"><Badge>Colaboradores</Badge><Link href="/utilities/signatures/requests" className="rounded-lg px-3 py-1 text-sm text-muted-foreground hover:text-foreground">Solicitudes</Link><Link href="/utilities/signatures/templates" className="rounded-lg px-3 py-1 text-sm text-muted-foreground hover:text-foreground">Plantillas</Link><Link href="/utilities/signatures/generation" className="rounded-lg px-3 py-1 text-sm text-muted-foreground hover:text-foreground">Generaciones</Link><Link href="/utilities/signatures/history" className="rounded-lg px-3 py-1 text-sm text-muted-foreground hover:text-foreground">Historial</Link><Link href="/utilities/signatures/settings" className="rounded-lg px-3 py-1 text-sm text-muted-foreground hover:text-foreground">Configuración</Link></nav>
+     <SignatureSectionNav active="collaborators" />
      <CollaboratorDialog open={editing !== null} collaborator={editing === "new" ? undefined : editing ?? undefined} data={data} onOpenChange={open => { if (!open) setEditing(null); }} onSaved={person => { setData(d => ({ ...d, collaborators: d.collaborators.some(c => c.id === person.id) ? d.collaborators.map(c => c.id === person.id ? person : c) : [...d.collaborators, person] })); setEditing(null); }} />
     {importing ? <ImportPanel companies={data.companies} collaborators={data.collaborators} onClose={() => setImporting(false)} /> : null}
     <section className="flex min-w-0 flex-col gap-5 rounded-2xl border border-border bg-card p-4 md:p-6">

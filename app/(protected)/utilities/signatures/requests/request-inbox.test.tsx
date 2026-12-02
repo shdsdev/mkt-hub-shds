@@ -79,7 +79,7 @@ describe("request inbox", () => {
   it("styles the approved badge and generation action visibly", async () => {
     await renderInbox([{ ...row, lineStatus: "approved" }]);
 
-    const badge = host?.querySelector("span");
+    const badge = host?.querySelector("[data-status-badge]");
     expect(badge?.className).toContain("bg-emerald");
     expect(badge?.className).toContain("text-emerald");
     expect(host?.querySelector<HTMLButtonElement>('button')?.textContent).toBe("Generar archivo");
@@ -90,5 +90,21 @@ describe("request inbox", () => {
     await renderInbox([{ ...row, lineStatus: "generating" }]);
 
     expect(host?.querySelector<HTMLButtonElement>('button')?.disabled).toBe(true);
+  });
+
+  it("keeps the signature navigation visible with requests active", async () => {
+    await renderInbox();
+
+    const navigation = host?.querySelector<HTMLElement>('nav[aria-label="Secciones del generador"]');
+    expect(navigation).not.toBeNull();
+    expect([...navigation!.children].map(child => child.textContent)).toEqual([
+      "Colaboradores",
+      "Solicitudes",
+      "Plantillas",
+      "Generaciones",
+      "Historial",
+      "Configuración",
+    ]);
+    expect(navigation?.querySelector('[aria-current="page"]')?.textContent).toBe("Solicitudes");
   });
 });
