@@ -32,6 +32,19 @@ describe("signature settings screen", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const data = {
       settings: { organizationId: "org", defaultDeliveryMode: "manual" as const, defaultChannel: "email" as const, maxBatchSize: 300 },
+      externalRequestSettings: {
+        organizationId: "org",
+        enabled: true,
+        verificationRequired: true,
+        authorizedDomainsOnly: true,
+        trackingEnabled: true,
+        adminEmailNotifications: true,
+        requesterEmailNotifications: true,
+        collaboratorEmailNotifications: true,
+        authorizedDomains: [],
+        availableProducts: ["signature", "profile"] as ("signature" | "profile")[],
+        defaultDeliveryDestination: "requester" as const,
+      },
       companies: [], catalogs: [],
     };
     host = document.createElement("div"); document.body.append(host); root = createRoot(host);
@@ -52,6 +65,37 @@ describe("signature settings screen", () => {
     expect(error.mock.calls.flat().map(String).join("\n")).not.toContain("uncontrolled Select");
     expect(new FormData(form).get("defaultDeliveryMode")).toBe("automatic");
     expect(new FormData(form).get("defaultChannel")).toBe("email");
+  });
+
+  it("keeps the external delivery destination controlled across refreshed settings", async () => {
+    (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const base = {
+      settings: { organizationId: "org", defaultDeliveryMode: "manual" as const, defaultChannel: "email" as const, maxBatchSize: 300 },
+      companies: [], catalogs: [],
+    };
+    const external = {
+      organizationId: "org",
+      enabled: true,
+      verificationRequired: true,
+      authorizedDomainsOnly: true,
+      trackingEnabled: true,
+      adminEmailNotifications: true,
+      requesterEmailNotifications: true,
+      collaboratorEmailNotifications: true,
+      authorizedDomains: [],
+      availableProducts: ["signature", "profile"] as ("signature" | "profile")[],
+      defaultDeliveryDestination: "requester" as const,
+    };
+    host = document.createElement("div"); document.body.append(host); root = createRoot(host);
+    await act(async () => root?.render(<SettingsScreen data={{ ...base, externalRequestSettings: external }} />));
+    await act(async () => root?.render(<SettingsScreen data={{
+      ...base,
+      externalRequestSettings: { ...external, defaultDeliveryDestination: "both" },
+    }} />));
+    expect(error.mock.calls.flat().map(String).join("\n")).not.toContain("uncontrolled Select");
+    const form = [...host.querySelectorAll("form")].find(candidate => candidate.querySelector('[name="defaultDeliveryDestination"]'))!;
+    expect(new FormData(form).get("defaultDeliveryDestination")).toBe("both");
   });
 
   it("preserves unsaved defaults through an unrelated directory refresh and retains them on save failure", async () => {

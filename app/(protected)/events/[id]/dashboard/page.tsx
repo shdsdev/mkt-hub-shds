@@ -12,6 +12,10 @@ function formatConversion(conversion: number | null): string {
   return conversion === null ? "—" : `${Math.round(conversion * 100)}%`;
 }
 
+function formatAttendanceRate(attendanceRate: number | null): string {
+  return attendanceRate == null ? "—" : `${Math.round(attendanceRate * 100)}%`;
+}
+
 function formatConfirmedSeats(confirmedSeats: number, capacity: number | null): string {
   return capacity === null ? `${confirmedSeats}` : `${confirmedSeats} / ${capacity}`;
 }
@@ -64,6 +68,37 @@ function ConfirmedSeatsTile({ confirmedSeats, capacity }: { confirmedSeats: numb
         ) : (
           <span className="text-sm text-muted-foreground">Cupo ilimitado</span>
         )}
+      </div>
+    </section>
+  );
+}
+
+function CheckInPeopleTile({ attendance, confirmedSeats }: { attendance: number; confirmedSeats: number }) {
+  const progress = confirmedSeats <= 0 ? 0 : Math.min(100, Math.round((attendance / confirmedSeats) * 100));
+
+  return (
+    <section className="rounded-xl border border-border bg-card p-5">
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">Personas con check-in</p>
+          <p className="mt-1 font-heading text-3xl font-semibold tracking-tight">{attendance} / {confirmedSeats}</p>
+        </div>
+        <div className="w-full max-w-md space-y-2 sm:min-w-[280px]">
+          <div
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={confirmedSeats}
+            aria-valuenow={Math.min(attendance, confirmedSeats)}
+            aria-label={`${progress}% de las personas confirmadas tienen check-in`}
+            className="h-2 overflow-hidden rounded-full bg-muted"
+          >
+            <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${progress}%` }} />
+          </div>
+          <div className="flex items-center justify-between gap-3 text-xs">
+            <span className="text-muted-foreground">Asistencia registrada</span>
+            <span className="text-muted-foreground">{progress}% de confirmados</span>
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -132,11 +167,12 @@ export default async function EventDashboardPage({ params }: { params: Promise<{
           <StatTile label="Registros" value={insights.registrations} />
           <StatTile label="Personas registradas" value={insights.people} />
           <StatTile label="Empresas registradas" value={formatCompanies(insights.companies)} />
-          <StatTile label="Asistencia" value={insights.attendance} />
+          <StatTile label="Tasa de asistencia" value={formatAttendanceRate(insights.attendanceRate)} />
           <StatTile label="Conversión" value={formatConversion(insights.conversion)} />
         </div>
 
         <ConfirmedSeatsTile confirmedSeats={insights.confirmedSeats} capacity={insights.capacity} />
+        <CheckInPeopleTile attendance={insights.attendance} confirmedSeats={insights.confirmedSeats} />
 
         <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(280px,0.8fr)]">
           <div className="flex min-w-0 flex-col gap-4">

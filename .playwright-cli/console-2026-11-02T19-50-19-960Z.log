@@ -1,0 +1,1516 @@
+[    1892ms] [ERROR] ./node_modules/.pnpm/agent-base@7.1.4/node_modules/agent-base/dist/index.js:30:1
+Module not found: Can't resolve 'net'
+  28 | Object.defineProperty(exports, "__esModule", { value: true });
+  29 | exports.Agent = void 0;
+> 30 | const net = __importStar(require("net"));
+     | ^
+  31 | const http = __importStar(require("http"));
+  32 | const https_1 = require("https");
+  33 | __exportStar(require("./helpers"), exports);
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/http-proxy-agent@7.0.2_supports-color@8.1.1/node_modules/http-proxy-agent/dist/index.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/helpers/agent-factory.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/resources/resource-loader.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    1893ms] [ERROR] ./node_modules/.pnpm/detect-libc@2.1.2/node_modules/detect-libc/lib/detect-libc.js:6:1
+Module not found: Can't resolve 'child_process'
+  4 | 'use strict';
+  5 |
+> 6 | const childProcess = require('child_process');
+    | ^
+  7 | const { isLinux, getReport } = require('./process');
+  8 | const { LDD_PATH, SELF_PATH, readFile, readFileSync } = require('./filesystem');
+  9 | const { interpreterPath } = require('./elf');
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/utility.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    1893ms] [ERROR] ./node_modules/.pnpm/detect-libc@2.1.2/node_modules/detect-libc/lib/filesystem.js:6:1
+Module not found: Can't resolve 'fs'
+  4 | 'use strict';
+  5 |
+> 6 | const fs = require('fs');
+    | ^
+  7 |
+  8 | const LDD_PATH = '/usr/bin/ldd';
+  9 | const SELF_PATH = '/proc/self/exe';
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/detect-libc@2.1.2/node_modules/detect-libc/lib/detect-libc.js
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/utility.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    1893ms] [ERROR] ./node_modules/.pnpm/http-proxy-agent@7.0.2_supports-color@8.1.1/node_modules/http-proxy-agent/dist/index.js:30:1
+Module not found: Can't resolve 'net'
+  28 | Object.defineProperty(exports, "__esModule", { value: true });
+  29 | exports.HttpProxyAgent = void 0;
+> 30 | const net = __importStar(require("net"));
+     | ^
+  31 | const tls = __importStar(require("tls"));
+  32 | const debug_1 = __importDefault(require("debug"));
+  33 | const events_1 = require("events");
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/helpers/agent-factory.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/resources/resource-loader.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    1893ms] [ERROR] ./node_modules/.pnpm/http-proxy-agent@7.0.2_supports-color@8.1.1/node_modules/http-proxy-agent/dist/index.js:31:1
+Module not found: Can't resolve 'tls'
+  29 | exports.HttpProxyAgent = void 0;
+  30 | const net = __importStar(require("net"));
+> 31 | const tls = __importStar(require("tls"));
+     | ^
+  32 | const debug_1 = __importDefault(require("debug"));
+  33 | const events_1 = require("events");
+  34 | const agent_base_1 = require("agent-base");
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/helpers/agent-factory.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/resources/resource-loader.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    1893ms] [ERROR] ./node_modules/.pnpm/https-proxy-agent@7.0.6_supports-color@8.1.1/node_modules/https-proxy-agent/dist/index.js:30:1
+Module not found: Can't resolve 'net'
+  28 | Object.defineProperty(exports, "__esModule", { value: true });
+  29 | exports.HttpsProxyAgent = void 0;
+> 30 | const net = __importStar(require("net"));
+     | ^
+  31 | const tls = __importStar(require("tls"));
+  32 | const assert_1 = __importDefault(require("assert"));
+  33 | const debug_1 = __importDefault(require("debug"));
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/helpers/agent-factory.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/resources/resource-loader.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    1893ms] [ERROR] ./node_modules/.pnpm/https-proxy-agent@7.0.6_supports-color@8.1.1/node_modules/https-proxy-agent/dist/index.js:31:1
+Module not found: Can't resolve 'tls'
+  29 | exports.HttpsProxyAgent = void 0;
+  30 | const net = __importStar(require("net"));
+> 31 | const tls = __importStar(require("tls"));
+     | ^
+  32 | const assert_1 = __importDefault(require("assert"));
+  33 | const debug_1 = __importDefault(require("debug"));
+  34 | const agent_base_1 = require("agent-base");
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/helpers/agent-factory.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/resources/resource-loader.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    1893ms] [ERROR] ./src/modules/qr/service.ts:9:1
+Module not found: Can't resolve 'fs/promises'
+   7 | // (cjs-module-lexer can't see through the minified UMD bundle) — import the ES build directly.
+   8 | import { svg2pdf } from "svg2pdf.js/dist/svg2pdf.es.js";
+>  9 | import { readFile } from "fs/promises";
+     | ^
+  10 | import path from "path";
+  11 | import { db } from "@/db/client";
+  12 | import { links, shortLinks } from "@/modules/links";
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    1893ms] [ERROR] node:child_process
+Module build failed: UnhandledSchemeError: Reading from "node:child_process" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:child_process
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/libvips.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/utility.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    1893ms] [ERROR] node:crypto
+Module build failed: UnhandledSchemeError: Reading from "node:crypto" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:crypto
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/libvips.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/utility.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    1893ms] [ERROR] node:events
+Module build failed: UnhandledSchemeError: Reading from "node:events" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:events
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/utility.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    1893ms] [ERROR] node:module
+Module build failed: UnhandledSchemeError: Reading from "node:module" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:module
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/utility.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    1893ms] [ERROR] node:os
+Module build failed: UnhandledSchemeError: Reading from "node:os" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:os
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/utility.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    1893ms] [ERROR] node:path
+Module build failed: UnhandledSchemeError: Reading from "node:path" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:path
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/output.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    1893ms] [ERROR] node:stream
+Module build failed: UnhandledSchemeError: Reading from "node:stream" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:stream
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/constructor.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    1893ms] [ERROR] node:util
+Module build failed: UnhandledSchemeError: Reading from "node:util" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:util
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/constructor.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    1893ms] [ERROR] ./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js:3:1
+Module not found: Can't resolve 'fs'
+  1 | "use strict";
+  2 | const path = require("path");
+> 3 | const fs = require("fs").promises;
+    | ^
+  4 | const vm = require("vm");
+  5 | const toughCookie = require("tough-cookie");
+  6 | const sniffHTMLEncoding = require("html-encoding-sniffer");
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    1893ms] [ERROR] ./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/resources/resource-loader.js:2:1
+Module not found: Can't resolve 'fs'
+  1 | "use strict";
+> 2 | const fs = require("fs");
+    | ^
+  3 | const { fileURLToPath } = require("url");
+  4 | const { parseURL } = require("whatwg-url");
+  5 | const dataURLFromRecord = require("data-urls").fromURLRecord;
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    1893ms] [ERROR] ./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/xhr/XMLHttpRequest-impl.js:4:21
+Module not found: Can't resolve 'child_process'
+  2 |
+  3 | const HTTP_STATUS_CODES = require("http").STATUS_CODES;
+> 4 | const { spawnSync } = require("child_process");
+    |                     ^
+  5 | const { URL } = require("whatwg-url");
+  6 | const whatwgEncoding = require("whatwg-encoding");
+  7 | const tough = require("tough-cookie");
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/generated/XMLHttpRequest.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/interfaces.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/Window.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    1893ms] [ERROR] ./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/xhr/xhr-utils.js:2:1
+Module not found: Can't resolve 'fs'
+  1 | "use strict";
+> 2 | const fs = require("fs");
+    | ^
+  3 | const { EventEmitter } = require("events");
+  4 | const { URL } = require("whatwg-url");
+  5 | const parseDataURL = require("data-urls");
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/xhr/XMLHttpRequest-impl.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/generated/XMLHttpRequest.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/interfaces.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/Window.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    1893ms] [ERROR] ./node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/src/connection.js:1:1
+Module not found: Can't resolve 'net'
+> 1 | import net from 'net'
+    | ^
+  2 | import tls from 'tls'
+  3 | import crypto from 'crypto'
+  4 | import Stream from 'stream'
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/src/index.js
+./src/db/client.ts
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    1894ms] [ERROR] ./node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/src/connection.js:2:1
+Module not found: Can't resolve 'tls'
+  1 | import net from 'net'
+> 2 | import tls from 'tls'
+    | ^
+  3 | import crypto from 'crypto'
+  4 | import Stream from 'stream'
+  5 | import { performance } from 'perf_hooks'
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/src/index.js
+./src/db/client.ts
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    1894ms] [ERROR] ./node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/src/connection.js:5:1
+Module not found: Can't resolve 'perf_hooks'
+  3 | import crypto from 'crypto'
+  4 | import Stream from 'stream'
+> 5 | import { performance } from 'perf_hooks'
+    | ^
+  6 |
+  7 | import { stringify, handleValue, arrayParser, arraySerializer } from './types.js'
+  8 | import { Errors } from './errors.js'
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/src/index.js
+./src/db/client.ts
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    1894ms] [ERROR] ./node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/src/index.js:2:1
+Module not found: Can't resolve 'fs'
+  1 | import os from 'os'
+> 2 | import fs from 'fs'
+    | ^
+  3 |
+  4 | import {
+  5 |   mergeUserTypes,
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./src/db/client.ts
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    1918ms] [LOG] [Fast Refresh] rebuilding @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/shared/forward-logs-shared.js:44
+[    5800ms] [ERROR] ./node_modules/.pnpm/agent-base@7.1.4/node_modules/agent-base/dist/index.js:30:1
+Module not found: Can't resolve 'net'
+  28 | Object.defineProperty(exports, "__esModule", { value: true });
+  29 | exports.Agent = void 0;
+> 30 | const net = __importStar(require("net"));
+     | ^
+  31 | const http = __importStar(require("http"));
+  32 | const https_1 = require("https");
+  33 | __exportStar(require("./helpers"), exports);
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/http-proxy-agent@7.0.2_supports-color@8.1.1/node_modules/http-proxy-agent/dist/index.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/helpers/agent-factory.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/resources/resource-loader.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    5801ms] [ERROR] ./node_modules/.pnpm/detect-libc@2.1.2/node_modules/detect-libc/lib/detect-libc.js:6:1
+Module not found: Can't resolve 'child_process'
+  4 | 'use strict';
+  5 |
+> 6 | const childProcess = require('child_process');
+    | ^
+  7 | const { isLinux, getReport } = require('./process');
+  8 | const { LDD_PATH, SELF_PATH, readFile, readFileSync } = require('./filesystem');
+  9 | const { interpreterPath } = require('./elf');
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/utility.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    5801ms] [ERROR] ./node_modules/.pnpm/detect-libc@2.1.2/node_modules/detect-libc/lib/filesystem.js:6:1
+Module not found: Can't resolve 'fs'
+  4 | 'use strict';
+  5 |
+> 6 | const fs = require('fs');
+    | ^
+  7 |
+  8 | const LDD_PATH = '/usr/bin/ldd';
+  9 | const SELF_PATH = '/proc/self/exe';
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/detect-libc@2.1.2/node_modules/detect-libc/lib/detect-libc.js
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/utility.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    5801ms] [ERROR] ./node_modules/.pnpm/http-proxy-agent@7.0.2_supports-color@8.1.1/node_modules/http-proxy-agent/dist/index.js:30:1
+Module not found: Can't resolve 'net'
+  28 | Object.defineProperty(exports, "__esModule", { value: true });
+  29 | exports.HttpProxyAgent = void 0;
+> 30 | const net = __importStar(require("net"));
+     | ^
+  31 | const tls = __importStar(require("tls"));
+  32 | const debug_1 = __importDefault(require("debug"));
+  33 | const events_1 = require("events");
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/helpers/agent-factory.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/resources/resource-loader.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    5801ms] [ERROR] ./node_modules/.pnpm/http-proxy-agent@7.0.2_supports-color@8.1.1/node_modules/http-proxy-agent/dist/index.js:31:1
+Module not found: Can't resolve 'tls'
+  29 | exports.HttpProxyAgent = void 0;
+  30 | const net = __importStar(require("net"));
+> 31 | const tls = __importStar(require("tls"));
+     | ^
+  32 | const debug_1 = __importDefault(require("debug"));
+  33 | const events_1 = require("events");
+  34 | const agent_base_1 = require("agent-base");
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/helpers/agent-factory.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/resources/resource-loader.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    5801ms] [ERROR] ./node_modules/.pnpm/https-proxy-agent@7.0.6_supports-color@8.1.1/node_modules/https-proxy-agent/dist/index.js:30:1
+Module not found: Can't resolve 'net'
+  28 | Object.defineProperty(exports, "__esModule", { value: true });
+  29 | exports.HttpsProxyAgent = void 0;
+> 30 | const net = __importStar(require("net"));
+     | ^
+  31 | const tls = __importStar(require("tls"));
+  32 | const assert_1 = __importDefault(require("assert"));
+  33 | const debug_1 = __importDefault(require("debug"));
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/helpers/agent-factory.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/resources/resource-loader.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    5801ms] [ERROR] ./node_modules/.pnpm/https-proxy-agent@7.0.6_supports-color@8.1.1/node_modules/https-proxy-agent/dist/index.js:31:1
+Module not found: Can't resolve 'tls'
+  29 | exports.HttpsProxyAgent = void 0;
+  30 | const net = __importStar(require("net"));
+> 31 | const tls = __importStar(require("tls"));
+     | ^
+  32 | const assert_1 = __importDefault(require("assert"));
+  33 | const debug_1 = __importDefault(require("debug"));
+  34 | const agent_base_1 = require("agent-base");
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/helpers/agent-factory.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/resources/resource-loader.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    5801ms] [ERROR] ./src/modules/qr/service.ts:9:1
+Module not found: Can't resolve 'fs/promises'
+   7 | // (cjs-module-lexer can't see through the minified UMD bundle) — import the ES build directly.
+   8 | import { svg2pdf } from "svg2pdf.js/dist/svg2pdf.es.js";
+>  9 | import { readFile } from "fs/promises";
+     | ^
+  10 | import path from "path";
+  11 | import { db } from "@/db/client";
+  12 | import { links, shortLinks } from "@/modules/links";
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    5801ms] [ERROR] node:child_process
+Module build failed: UnhandledSchemeError: Reading from "node:child_process" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:child_process
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/libvips.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/utility.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    5801ms] [ERROR] node:crypto
+Module build failed: UnhandledSchemeError: Reading from "node:crypto" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:crypto
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/libvips.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/utility.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    5801ms] [ERROR] node:events
+Module build failed: UnhandledSchemeError: Reading from "node:events" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:events
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/utility.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    5801ms] [ERROR] node:module
+Module build failed: UnhandledSchemeError: Reading from "node:module" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:module
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/utility.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    5801ms] [ERROR] node:os
+Module build failed: UnhandledSchemeError: Reading from "node:os" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:os
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/utility.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    5801ms] [ERROR] node:path
+Module build failed: UnhandledSchemeError: Reading from "node:path" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:path
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/output.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    5802ms] [ERROR] node:stream
+Module build failed: UnhandledSchemeError: Reading from "node:stream" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:stream
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/constructor.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    5802ms] [ERROR] node:util
+Module build failed: UnhandledSchemeError: Reading from "node:util" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:util
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/constructor.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    5802ms] [ERROR] ./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js:3:1
+Module not found: Can't resolve 'fs'
+  1 | "use strict";
+  2 | const path = require("path");
+> 3 | const fs = require("fs").promises;
+    | ^
+  4 | const vm = require("vm");
+  5 | const toughCookie = require("tough-cookie");
+  6 | const sniffHTMLEncoding = require("html-encoding-sniffer");
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    5802ms] [ERROR] ./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/resources/resource-loader.js:2:1
+Module not found: Can't resolve 'fs'
+  1 | "use strict";
+> 2 | const fs = require("fs");
+    | ^
+  3 | const { fileURLToPath } = require("url");
+  4 | const { parseURL } = require("whatwg-url");
+  5 | const dataURLFromRecord = require("data-urls").fromURLRecord;
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    5802ms] [ERROR] ./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/xhr/XMLHttpRequest-impl.js:4:21
+Module not found: Can't resolve 'child_process'
+  2 |
+  3 | const HTTP_STATUS_CODES = require("http").STATUS_CODES;
+> 4 | const { spawnSync } = require("child_process");
+    |                     ^
+  5 | const { URL } = require("whatwg-url");
+  6 | const whatwgEncoding = require("whatwg-encoding");
+  7 | const tough = require("tough-cookie");
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/generated/XMLHttpRequest.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/interfaces.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/Window.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    5802ms] [ERROR] ./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/xhr/xhr-utils.js:2:1
+Module not found: Can't resolve 'fs'
+  1 | "use strict";
+> 2 | const fs = require("fs");
+    | ^
+  3 | const { EventEmitter } = require("events");
+  4 | const { URL } = require("whatwg-url");
+  5 | const parseDataURL = require("data-urls");
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/xhr/XMLHttpRequest-impl.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/generated/XMLHttpRequest.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/interfaces.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/Window.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    5802ms] [ERROR] ./node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/src/connection.js:1:1
+Module not found: Can't resolve 'net'
+> 1 | import net from 'net'
+    | ^
+  2 | import tls from 'tls'
+  3 | import crypto from 'crypto'
+  4 | import Stream from 'stream'
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/src/index.js
+./src/db/client.ts
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    5802ms] [ERROR] ./node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/src/connection.js:2:1
+Module not found: Can't resolve 'tls'
+  1 | import net from 'net'
+> 2 | import tls from 'tls'
+    | ^
+  3 | import crypto from 'crypto'
+  4 | import Stream from 'stream'
+  5 | import { performance } from 'perf_hooks'
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/src/index.js
+./src/db/client.ts
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    5802ms] [ERROR] ./node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/src/connection.js:5:1
+Module not found: Can't resolve 'perf_hooks'
+  3 | import crypto from 'crypto'
+  4 | import Stream from 'stream'
+> 5 | import { performance } from 'perf_hooks'
+    | ^
+  6 |
+  7 | import { stringify, handleValue, arrayParser, arraySerializer } from './types.js'
+  8 | import { Errors } from './errors.js'
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/src/index.js
+./src/db/client.ts
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    5802ms] [ERROR] ./node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/src/index.js:2:1
+Module not found: Can't resolve 'fs'
+  1 | import os from 'os'
+> 2 | import fs from 'fs'
+    | ^
+  3 |
+  4 | import {
+  5 |   mergeUserTypes,
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./src/db/client.ts
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[    5803ms] [LOG] [Fast Refresh] rebuilding @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/shared/forward-logs-shared.js:44
+[   13690ms] [LOG] [Fast Refresh] rebuilding @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/shared/forward-logs-shared.js:44
+[   13704ms] [ERROR] ./node_modules/.pnpm/agent-base@7.1.4/node_modules/agent-base/dist/index.js:30:1
+Module not found: Can't resolve 'net'
+  28 | Object.defineProperty(exports, "__esModule", { value: true });
+  29 | exports.Agent = void 0;
+> 30 | const net = __importStar(require("net"));
+     | ^
+  31 | const http = __importStar(require("http"));
+  32 | const https_1 = require("https");
+  33 | __exportStar(require("./helpers"), exports);
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/http-proxy-agent@7.0.2_supports-color@8.1.1/node_modules/http-proxy-agent/dist/index.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/helpers/agent-factory.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/resources/resource-loader.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   13704ms] [ERROR] ./node_modules/.pnpm/detect-libc@2.1.2/node_modules/detect-libc/lib/detect-libc.js:6:1
+Module not found: Can't resolve 'child_process'
+  4 | 'use strict';
+  5 |
+> 6 | const childProcess = require('child_process');
+    | ^
+  7 | const { isLinux, getReport } = require('./process');
+  8 | const { LDD_PATH, SELF_PATH, readFile, readFileSync } = require('./filesystem');
+  9 | const { interpreterPath } = require('./elf');
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/utility.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   13705ms] [ERROR] ./node_modules/.pnpm/detect-libc@2.1.2/node_modules/detect-libc/lib/filesystem.js:6:1
+Module not found: Can't resolve 'fs'
+  4 | 'use strict';
+  5 |
+> 6 | const fs = require('fs');
+    | ^
+  7 |
+  8 | const LDD_PATH = '/usr/bin/ldd';
+  9 | const SELF_PATH = '/proc/self/exe';
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/detect-libc@2.1.2/node_modules/detect-libc/lib/detect-libc.js
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/utility.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   13705ms] [ERROR] ./node_modules/.pnpm/http-proxy-agent@7.0.2_supports-color@8.1.1/node_modules/http-proxy-agent/dist/index.js:30:1
+Module not found: Can't resolve 'net'
+  28 | Object.defineProperty(exports, "__esModule", { value: true });
+  29 | exports.HttpProxyAgent = void 0;
+> 30 | const net = __importStar(require("net"));
+     | ^
+  31 | const tls = __importStar(require("tls"));
+  32 | const debug_1 = __importDefault(require("debug"));
+  33 | const events_1 = require("events");
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/helpers/agent-factory.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/resources/resource-loader.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   13705ms] [ERROR] ./node_modules/.pnpm/http-proxy-agent@7.0.2_supports-color@8.1.1/node_modules/http-proxy-agent/dist/index.js:31:1
+Module not found: Can't resolve 'tls'
+  29 | exports.HttpProxyAgent = void 0;
+  30 | const net = __importStar(require("net"));
+> 31 | const tls = __importStar(require("tls"));
+     | ^
+  32 | const debug_1 = __importDefault(require("debug"));
+  33 | const events_1 = require("events");
+  34 | const agent_base_1 = require("agent-base");
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/helpers/agent-factory.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/resources/resource-loader.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   13705ms] [ERROR] ./node_modules/.pnpm/https-proxy-agent@7.0.6_supports-color@8.1.1/node_modules/https-proxy-agent/dist/index.js:30:1
+Module not found: Can't resolve 'net'
+  28 | Object.defineProperty(exports, "__esModule", { value: true });
+  29 | exports.HttpsProxyAgent = void 0;
+> 30 | const net = __importStar(require("net"));
+     | ^
+  31 | const tls = __importStar(require("tls"));
+  32 | const assert_1 = __importDefault(require("assert"));
+  33 | const debug_1 = __importDefault(require("debug"));
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/helpers/agent-factory.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/resources/resource-loader.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   13705ms] [ERROR] ./node_modules/.pnpm/https-proxy-agent@7.0.6_supports-color@8.1.1/node_modules/https-proxy-agent/dist/index.js:31:1
+Module not found: Can't resolve 'tls'
+  29 | exports.HttpsProxyAgent = void 0;
+  30 | const net = __importStar(require("net"));
+> 31 | const tls = __importStar(require("tls"));
+     | ^
+  32 | const assert_1 = __importDefault(require("assert"));
+  33 | const debug_1 = __importDefault(require("debug"));
+  34 | const agent_base_1 = require("agent-base");
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/helpers/agent-factory.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/resources/resource-loader.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   13705ms] [ERROR] ./src/modules/qr/service.ts:9:1
+Module not found: Can't resolve 'fs/promises'
+   7 | // (cjs-module-lexer can't see through the minified UMD bundle) — import the ES build directly.
+   8 | import { svg2pdf } from "svg2pdf.js/dist/svg2pdf.es.js";
+>  9 | import { readFile } from "fs/promises";
+     | ^
+  10 | import path from "path";
+  11 | import { db } from "@/db/client";
+  12 | import { links, shortLinks } from "@/modules/links";
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   13705ms] [ERROR] node:child_process
+Module build failed: UnhandledSchemeError: Reading from "node:child_process" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:child_process
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/libvips.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/utility.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   13705ms] [ERROR] node:crypto
+Module build failed: UnhandledSchemeError: Reading from "node:crypto" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:crypto
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/libvips.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/utility.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   13705ms] [ERROR] node:events
+Module build failed: UnhandledSchemeError: Reading from "node:events" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:events
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/utility.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   13705ms] [ERROR] node:module
+Module build failed: UnhandledSchemeError: Reading from "node:module" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:module
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/utility.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   13705ms] [ERROR] node:os
+Module build failed: UnhandledSchemeError: Reading from "node:os" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:os
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/utility.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   13705ms] [ERROR] node:path
+Module build failed: UnhandledSchemeError: Reading from "node:path" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:path
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/output.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   13705ms] [ERROR] node:stream
+Module build failed: UnhandledSchemeError: Reading from "node:stream" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:stream
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/constructor.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   13705ms] [ERROR] node:util
+Module build failed: UnhandledSchemeError: Reading from "node:util" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:util
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/constructor.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   13705ms] [ERROR] ./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js:3:1
+Module not found: Can't resolve 'fs'
+  1 | "use strict";
+  2 | const path = require("path");
+> 3 | const fs = require("fs").promises;
+    | ^
+  4 | const vm = require("vm");
+  5 | const toughCookie = require("tough-cookie");
+  6 | const sniffHTMLEncoding = require("html-encoding-sniffer");
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   13705ms] [ERROR] ./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/resources/resource-loader.js:2:1
+Module not found: Can't resolve 'fs'
+  1 | "use strict";
+> 2 | const fs = require("fs");
+    | ^
+  3 | const { fileURLToPath } = require("url");
+  4 | const { parseURL } = require("whatwg-url");
+  5 | const dataURLFromRecord = require("data-urls").fromURLRecord;
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   13705ms] [ERROR] ./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/xhr/XMLHttpRequest-impl.js:4:21
+Module not found: Can't resolve 'child_process'
+  2 |
+  3 | const HTTP_STATUS_CODES = require("http").STATUS_CODES;
+> 4 | const { spawnSync } = require("child_process");
+    |                     ^
+  5 | const { URL } = require("whatwg-url");
+  6 | const whatwgEncoding = require("whatwg-encoding");
+  7 | const tough = require("tough-cookie");
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/generated/XMLHttpRequest.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/interfaces.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/Window.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   13705ms] [ERROR] ./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/xhr/xhr-utils.js:2:1
+Module not found: Can't resolve 'fs'
+  1 | "use strict";
+> 2 | const fs = require("fs");
+    | ^
+  3 | const { EventEmitter } = require("events");
+  4 | const { URL } = require("whatwg-url");
+  5 | const parseDataURL = require("data-urls");
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/xhr/XMLHttpRequest-impl.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/generated/XMLHttpRequest.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/interfaces.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/Window.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   13705ms] [ERROR] ./node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/src/connection.js:1:1
+Module not found: Can't resolve 'net'
+> 1 | import net from 'net'
+    | ^
+  2 | import tls from 'tls'
+  3 | import crypto from 'crypto'
+  4 | import Stream from 'stream'
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/src/index.js
+./src/db/client.ts
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   13705ms] [ERROR] ./node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/src/connection.js:2:1
+Module not found: Can't resolve 'tls'
+  1 | import net from 'net'
+> 2 | import tls from 'tls'
+    | ^
+  3 | import crypto from 'crypto'
+  4 | import Stream from 'stream'
+  5 | import { performance } from 'perf_hooks'
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/src/index.js
+./src/db/client.ts
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   13706ms] [ERROR] ./node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/src/connection.js:5:1
+Module not found: Can't resolve 'perf_hooks'
+  3 | import crypto from 'crypto'
+  4 | import Stream from 'stream'
+> 5 | import { performance } from 'perf_hooks'
+    | ^
+  6 |
+  7 | import { stringify, handleValue, arrayParser, arraySerializer } from './types.js'
+  8 | import { Errors } from './errors.js'
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/src/index.js
+./src/db/client.ts
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   13706ms] [ERROR] ./node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/src/index.js:2:1
+Module not found: Can't resolve 'fs'
+  1 | import os from 'os'
+> 2 | import fs from 'fs'
+    | ^
+  3 |
+  4 | import {
+  5 |   mergeUserTypes,
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./src/db/client.ts
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   13738ms] [LOG] [Fast Refresh] rebuilding @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/shared/forward-logs-shared.js:44
+[   14217ms] [ERROR] ./node_modules/.pnpm/agent-base@7.1.4/node_modules/agent-base/dist/index.js:30:1
+Module not found: Can't resolve 'net'
+  28 | Object.defineProperty(exports, "__esModule", { value: true });
+  29 | exports.Agent = void 0;
+> 30 | const net = __importStar(require("net"));
+     | ^
+  31 | const http = __importStar(require("http"));
+  32 | const https_1 = require("https");
+  33 | __exportStar(require("./helpers"), exports);
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/http-proxy-agent@7.0.2_supports-color@8.1.1/node_modules/http-proxy-agent/dist/index.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/helpers/agent-factory.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/resources/resource-loader.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   14217ms] [ERROR] ./node_modules/.pnpm/detect-libc@2.1.2/node_modules/detect-libc/lib/detect-libc.js:6:1
+Module not found: Can't resolve 'child_process'
+  4 | 'use strict';
+  5 |
+> 6 | const childProcess = require('child_process');
+    | ^
+  7 | const { isLinux, getReport } = require('./process');
+  8 | const { LDD_PATH, SELF_PATH, readFile, readFileSync } = require('./filesystem');
+  9 | const { interpreterPath } = require('./elf');
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/utility.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   14217ms] [ERROR] ./node_modules/.pnpm/detect-libc@2.1.2/node_modules/detect-libc/lib/filesystem.js:6:1
+Module not found: Can't resolve 'fs'
+  4 | 'use strict';
+  5 |
+> 6 | const fs = require('fs');
+    | ^
+  7 |
+  8 | const LDD_PATH = '/usr/bin/ldd';
+  9 | const SELF_PATH = '/proc/self/exe';
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/detect-libc@2.1.2/node_modules/detect-libc/lib/detect-libc.js
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/utility.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   14217ms] [ERROR] ./node_modules/.pnpm/http-proxy-agent@7.0.2_supports-color@8.1.1/node_modules/http-proxy-agent/dist/index.js:30:1
+Module not found: Can't resolve 'net'
+  28 | Object.defineProperty(exports, "__esModule", { value: true });
+  29 | exports.HttpProxyAgent = void 0;
+> 30 | const net = __importStar(require("net"));
+     | ^
+  31 | const tls = __importStar(require("tls"));
+  32 | const debug_1 = __importDefault(require("debug"));
+  33 | const events_1 = require("events");
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/helpers/agent-factory.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/resources/resource-loader.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   14217ms] [ERROR] ./node_modules/.pnpm/http-proxy-agent@7.0.2_supports-color@8.1.1/node_modules/http-proxy-agent/dist/index.js:31:1
+Module not found: Can't resolve 'tls'
+  29 | exports.HttpProxyAgent = void 0;
+  30 | const net = __importStar(require("net"));
+> 31 | const tls = __importStar(require("tls"));
+     | ^
+  32 | const debug_1 = __importDefault(require("debug"));
+  33 | const events_1 = require("events");
+  34 | const agent_base_1 = require("agent-base");
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/helpers/agent-factory.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/resources/resource-loader.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   14217ms] [ERROR] ./node_modules/.pnpm/https-proxy-agent@7.0.6_supports-color@8.1.1/node_modules/https-proxy-agent/dist/index.js:30:1
+Module not found: Can't resolve 'net'
+  28 | Object.defineProperty(exports, "__esModule", { value: true });
+  29 | exports.HttpsProxyAgent = void 0;
+> 30 | const net = __importStar(require("net"));
+     | ^
+  31 | const tls = __importStar(require("tls"));
+  32 | const assert_1 = __importDefault(require("assert"));
+  33 | const debug_1 = __importDefault(require("debug"));
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/helpers/agent-factory.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/resources/resource-loader.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   14217ms] [ERROR] ./node_modules/.pnpm/https-proxy-agent@7.0.6_supports-color@8.1.1/node_modules/https-proxy-agent/dist/index.js:31:1
+Module not found: Can't resolve 'tls'
+  29 | exports.HttpsProxyAgent = void 0;
+  30 | const net = __importStar(require("net"));
+> 31 | const tls = __importStar(require("tls"));
+     | ^
+  32 | const assert_1 = __importDefault(require("assert"));
+  33 | const debug_1 = __importDefault(require("debug"));
+  34 | const agent_base_1 = require("agent-base");
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/helpers/agent-factory.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/resources/resource-loader.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   14218ms] [ERROR] ./src/modules/qr/service.ts:9:1
+Module not found: Can't resolve 'fs/promises'
+   7 | // (cjs-module-lexer can't see through the minified UMD bundle) — import the ES build directly.
+   8 | import { svg2pdf } from "svg2pdf.js/dist/svg2pdf.es.js";
+>  9 | import { readFile } from "fs/promises";
+     | ^
+  10 | import path from "path";
+  11 | import { db } from "@/db/client";
+  12 | import { links, shortLinks } from "@/modules/links";
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   14218ms] [ERROR] node:child_process
+Module build failed: UnhandledSchemeError: Reading from "node:child_process" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:child_process
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/libvips.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/utility.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   14218ms] [ERROR] node:crypto
+Module build failed: UnhandledSchemeError: Reading from "node:crypto" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:crypto
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/libvips.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/utility.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   14218ms] [ERROR] node:events
+Module build failed: UnhandledSchemeError: Reading from "node:events" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:events
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/utility.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   14218ms] [ERROR] node:module
+Module build failed: UnhandledSchemeError: Reading from "node:module" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:module
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/utility.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   14218ms] [ERROR] node:os
+Module build failed: UnhandledSchemeError: Reading from "node:os" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:os
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/utility.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   14218ms] [ERROR] node:path
+Module build failed: UnhandledSchemeError: Reading from "node:path" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:path
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/output.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   14218ms] [ERROR] node:stream
+Module build failed: UnhandledSchemeError: Reading from "node:stream" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:stream
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/constructor.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   14218ms] [ERROR] node:util
+Module build failed: UnhandledSchemeError: Reading from "node:util" is not handled by plugins (Unhandled scheme).
+Webpack supports "data:" and "file:" URIs by default.
+You may need an additional plugin to handle "node:" URIs.
+Import trace for requested module:
+node:util
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/constructor.mjs
+./node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.43/node_modules/sharp/dist/index.mjs
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   14218ms] [ERROR] ./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js:3:1
+Module not found: Can't resolve 'fs'
+  1 | "use strict";
+  2 | const path = require("path");
+> 3 | const fs = require("fs").promises;
+    | ^
+  4 | const vm = require("vm");
+  5 | const toughCookie = require("tough-cookie");
+  6 | const sniffHTMLEncoding = require("html-encoding-sniffer");
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   14218ms] [ERROR] ./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/resources/resource-loader.js:2:1
+Module not found: Can't resolve 'fs'
+  1 | "use strict";
+> 2 | const fs = require("fs");
+    | ^
+  3 | const { fileURLToPath } = require("url");
+  4 | const { parseURL } = require("whatwg-url");
+  5 | const dataURLFromRecord = require("data-urls").fromURLRecord;
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   14218ms] [ERROR] ./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/xhr/XMLHttpRequest-impl.js:4:21
+Module not found: Can't resolve 'child_process'
+  2 |
+  3 | const HTTP_STATUS_CODES = require("http").STATUS_CODES;
+> 4 | const { spawnSync } = require("child_process");
+    |                     ^
+  5 | const { URL } = require("whatwg-url");
+  6 | const whatwgEncoding = require("whatwg-encoding");
+  7 | const tough = require("tough-cookie");
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/generated/XMLHttpRequest.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/interfaces.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/Window.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   14218ms] [ERROR] ./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/xhr/xhr-utils.js:2:1
+Module not found: Can't resolve 'fs'
+  1 | "use strict";
+> 2 | const fs = require("fs");
+    | ^
+  3 | const { EventEmitter } = require("events");
+  4 | const { URL } = require("whatwg-url");
+  5 | const parseDataURL = require("data-urls");
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/xhr/XMLHttpRequest-impl.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/generated/XMLHttpRequest.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/living/interfaces.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/jsdom/browser/Window.js
+./node_modules/.pnpm/jsdom@26.1.0_supports-color@8.1.1/node_modules/jsdom/lib/api.js
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   14218ms] [ERROR] ./node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/src/connection.js:1:1
+Module not found: Can't resolve 'net'
+> 1 | import net from 'net'
+    | ^
+  2 | import tls from 'tls'
+  3 | import crypto from 'crypto'
+  4 | import Stream from 'stream'
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/src/index.js
+./src/db/client.ts
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   14219ms] [ERROR] ./node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/src/connection.js:2:1
+Module not found: Can't resolve 'tls'
+  1 | import net from 'net'
+> 2 | import tls from 'tls'
+    | ^
+  3 | import crypto from 'crypto'
+  4 | import Stream from 'stream'
+  5 | import { performance } from 'perf_hooks'
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/src/index.js
+./src/db/client.ts
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   14219ms] [ERROR] ./node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/src/connection.js:5:1
+Module not found: Can't resolve 'perf_hooks'
+  3 | import crypto from 'crypto'
+  4 | import Stream from 'stream'
+> 5 | import { performance } from 'perf_hooks'
+    | ^
+  6 |
+  7 | import { stringify, handleValue, arrayParser, arraySerializer } from './types.js'
+  8 | import { Errors } from './errors.js'
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/src/index.js
+./src/db/client.ts
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   14219ms] [ERROR] ./node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/src/index.js:2:1
+Module not found: Can't resolve 'fs'
+  1 | import os from 'os'
+> 2 | import fs from 'fs'
+    | ^
+  3 |
+  4 | import {
+  5 |   mergeUserTypes,
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./src/db/client.ts
+./src/modules/qr/service.ts
+./src/modules/qr/index.ts
+./app/(protected)/qr/quick/quick-qr-form.tsx @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/userspace/pages/pages-dev-overlay-setup.js:70
+[   14529ms] [LOG] [Fast Refresh] rebuilding @ webpack-internal:///(pages-dir-browser)/./node_modules/.pnpm/next@16.3.4_@babel+core@7.2_551cef49c597ad2984aa7451bab7a853/node_modules/next/dist/next-devtools/shared/forward-logs-shared.js:44
+[   14545ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:3000/qr/quick:0
+[   15877ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ http://localhost:3000/_next/static/chunks/fallback/main.js:0
+[   15886ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/favicon.ico:0

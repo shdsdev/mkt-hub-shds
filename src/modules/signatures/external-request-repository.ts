@@ -1,5 +1,6 @@
 export type ExternalRequestProduct = "signature" | "profile";
 export type ExternalRequestStatus =
+  | "pending_confirmation"
   | "submitted"
   | "in_review"
   | "partially_approved"
@@ -55,6 +56,9 @@ export function buildExternalRequestSnapshot(input: ExternalRequestInput) {
   }));
   const lines = input.people.flatMap((person, personIndex) => person.companies.map(line => ({
     personIndex,
+    givenName: person.givenName ?? null,
+    paternalSurname: person.paternalSurname ?? null,
+    maternalSurname: person.maternalSurname ?? null,
     companyId: line.companyId,
     email: normalizeEmail(line.email),
     position: line.position,

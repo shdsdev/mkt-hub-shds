@@ -5,6 +5,12 @@ import { validateExternalRequestInput, type ExternalRequestInput } from "./exter
 import { getExternalRequestSettings } from "./external-request-settings";
 import { normalizeEmail } from "./external-request-verification";
 import type { ExternalTrackingView } from "./external-request-types";
+import {
+  evaluateExternalRequestLineReadiness,
+  getExternalRequestLineReadinessMessage,
+  type ExternalRequestLineReadiness,
+  type ExternalRequestLineMissingRequirement,
+} from "./signature-request-readiness";
 
 export type ExternalRequestFormData = {
   organizationId: string;
@@ -17,13 +23,64 @@ export type ExternalRequestInboxRow = {
   requestStatus: string;
   requesterEmail: string;
   lineId: string;
+  generationJobId: string | null;
   fullName: string;
   companyName: string;
   email: string;
+  phone: string | null;
+  extension: string | null;
   position: string;
   products: ("signature" | "profile")[];
   lineStatus: string;
+  submittedSnapshot: Record<string, unknown>;
+  readiness: ExternalRequestLineReadiness;
 };
+
+export type { ExternalRequestLineReadiness, ExternalRequestLineMissingRequirement };
+
+export type ExternalRequestConfirmationStatus = "pending" | "confirmed" | "expired" | "invalid";
+
+async function getExternalRequestLineReadiness(
+  scope: AdminScope,
+  companyId: string,
+  products: ("signature" | "profile")[],
+): Promise<ExternalRequestLineReadiness> {
+  const { db } = await import("@/db/client");
+  const { and, eq, inArray } = await import("drizzle-orm");
+  const { signatureAssets, signatureTemplateVersions, signatureTemplates } = await import("./db");
+  const [templates, assets] = await Promise.all([
+    db.select({
+      type: signatureTemplates.type,
+      scene: signatureTemplateVersions.definition,
+    }).from(signatureTemplateVersions).innerJoin(signatureTemplates, and(
+      eq(signatureTemplates.id, signatureTemplateVersions.templateId),
+      eq(signatureTemplates.organizationId, scope.organizationId),
+      eq(signatureTemplates.companyId, companyId),
+    )).where(and(
+      eq(signatureTemplateVersions.organizationId, scope.organizationId),
+      eq(signatureTemplateVersions.status, "published"),
+      inArray(signatureTemplates.type, products),
+    )),
+    db.select({
+      id: signatureAssets.id,
+      kind: signatureAssets.kind,
+    }).from(signatureAssets).where(and(
+      eq(signatureAssets.organizationId, scope.organizationId),
+      inArray(signatureAssets.kind, ["background", "font"]),
+    )),
+  ]);
+  return evaluateExternalRequestLineReadiness(
+    products,
+    templates,
+    new Set(assets.filter(asset => asset.kind === "background").map(asset => asset.id)),
+    new Set(assets.filter(asset => asset.kind === "font").map(asset => asset.id)),
+  );
+}
+
+function readinessError(readiness: ExternalRequestLineReadiness): Error | null {
+  const message = getExternalRequestLineReadinessMessage(readiness);
+  return message ? new Error(message) : null;
+}
 
 function hashToken(value: string): string {
   return createHash("sha256").update(value).digest("hex");
@@ -64,6 +121,23 @@ export async function submitExternalRequest(
   session: { organizationId: string; email: string },
   input: ExternalRequestInput,
 ): Promise<{ requestId: string; trackingToken: string }> {
+  const trackingToken = (await import("./external-request-settings")).createExternalRequestToken();
+  return persistExternalRequest(session, input, {
+    status: "submitted",
+    trackingToken,
+  }).then(result => ({ requestId: result.requestId, trackingToken }));
+}
+
+async function persistExternalRequest(
+  session: { organizationId: string; email: string },
+  input: ExternalRequestInput,
+  options: {
+    status: "pending_confirmation" | "submitted";
+    trackingToken?: string;
+    confirmationToken?: string;
+    confirmationExpiresAt?: Date;
+  },
+): Promise<{ requestId: string }> {
   const { db } = await import("@/db/client");
   const { and, eq, inArray } = await import("drizzle-orm");
   const {
@@ -84,13 +158,15 @@ export async function submitExternalRequest(
     maxPeople: 100,
   });
   const snapshot = buildExternalRequestSnapshot(validated);
-  const trackingToken = (await import("./external-request-settings")).createExternalRequestToken();
   const [request] = await db.transaction(async tx => {
     const [created] = await tx.insert(signatureExternalRequests).values({
       organizationId: session.organizationId,
       requesterEmail: normalizeEmail(session.email),
       requesterEmailHash: hashToken(normalizeEmail(session.email)),
-      trackingTokenHash: hashToken(trackingToken),
+      status: options.status,
+      trackingTokenHash: options.trackingToken ? hashToken(options.trackingToken) : null,
+      confirmationTokenHash: options.confirmationToken ? hashToken(options.confirmationToken) : null,
+      confirmationExpiresAt: options.confirmationExpiresAt,
     }).returning({ id: signatureExternalRequests.id });
     if (!created) throw new Error("No se pudo crear la solicitud.");
     const personRows = await tx.insert(signatureExternalRequestPeople).values(snapshot.people.map(person => ({
@@ -113,7 +189,100 @@ export async function submitExternalRequest(
     })));
     return [created] as const;
   });
-  return { requestId: request.id, trackingToken };
+  return { requestId: request.id };
+}
+
+export async function requestExternalConfirmation(
+  formToken: string,
+  rawEmail: string,
+  input: ExternalRequestInput,
+): Promise<{ requestId: string }> {
+  const form = await getExternalRequestFormData(formToken);
+  const email = normalizeEmail(rawEmail);
+  if (!form || !form.settings.enabled) throw new Error("La liga no está disponible.");
+  if (form.settings.authorizedDomainsOnly && !form.settings.authorizedDomains.some(domain => email.endsWith(`@${domain}`))) {
+    throw new Error("El correo no pertenece a un dominio autorizado.");
+  }
+  const companies = new Set(form.companies.map(company => company.id));
+  const validated = validateExternalRequestInput(input, {
+    companyIds: companies,
+    availableProducts: form.settings.availableProducts as ("signature" | "profile")[],
+    maxPeople: 100,
+  });
+  const confirmationToken = (await import("./external-request-settings")).createExternalRequestToken();
+  const confirmationExpiresAt = new Date(Date.now() + 30 * 60 * 1000);
+  const result = await persistExternalRequest({ organizationId: form.organizationId, email }, validated, {
+    status: "pending_confirmation",
+    confirmationToken,
+    confirmationExpiresAt,
+  });
+  const { sendEmail } = await import("@/modules/notifications");
+  const { env } = await import("@/lib/env");
+  const confirmationUrl = new URL(`/request/signatures/confirm/${confirmationToken}`, env.NEXT_PUBLIC_APP_ORIGIN).toString();
+  const sent = await sendEmail({
+    to: email,
+    subject: "Confirma tu solicitud de firmas y perfiles",
+    html: `<p>Recibimos tu solicitud.</p><p><a href="${confirmationUrl}">Confirmar y enviar solicitud</a></p><p>Este enlace vence en 30 minutos y solo puede usarse una vez.</p>`,
+  });
+  if (!sent.ok) throw new Error("No se pudo enviar el enlace de confirmación.");
+  return result;
+}
+
+export async function confirmExternalRequest(confirmationToken: string): Promise<{ requestId: string; trackingToken: string }> {
+  const { db } = await import("@/db/client");
+  const { and, eq, isNull } = await import("drizzle-orm");
+  const { signatureExternalRequestPeople, signatureExternalRequests } = await import("./db");
+  const [pending] = await db.select().from(signatureExternalRequests).where(and(
+    eq(signatureExternalRequests.confirmationTokenHash, hashToken(confirmationToken)),
+    eq(signatureExternalRequests.status, "pending_confirmation"),
+    isNull(signatureExternalRequests.confirmedAt),
+  )).limit(1);
+  if (!pending || !pending.confirmationExpiresAt || pending.confirmationExpiresAt <= new Date()) {
+    throw new Error("La liga de confirmación no es válida o ya expiró.");
+  }
+  const trackingToken = (await import("./external-request-settings")).createExternalRequestToken();
+  const [consumed] = await db.update(signatureExternalRequests).set({
+    status: "submitted",
+    trackingTokenHash: hashToken(trackingToken),
+    confirmationExpiresAt: null,
+    confirmedAt: new Date(),
+    updatedAt: new Date(),
+  }).where(and(
+    eq(signatureExternalRequests.id, pending.id),
+    eq(signatureExternalRequests.status, "pending_confirmation"),
+  )).returning({ id: signatureExternalRequests.id });
+  if (!consumed) throw new Error("La liga de confirmación no es válida o ya expiró.");
+  const [person] = await db.select({ fullName: signatureExternalRequestPeople.fullName })
+    .from(signatureExternalRequestPeople)
+    .where(eq(signatureExternalRequestPeople.requestId, pending.id))
+    .limit(1);
+  const { notifySignatureRequestReceived } = await import("./external-request-notifications");
+  await notifySignatureRequestReceived({
+    organizationId: pending.organizationId,
+    requestId: pending.id,
+    requesterName: person?.fullName ?? pending.requesterEmail,
+  });
+  return { requestId: pending.id, trackingToken };
+}
+
+export async function getExternalRequestConfirmationStatus(
+  confirmationToken: string,
+): Promise<ExternalRequestConfirmationStatus> {
+  const { db } = await import("@/db/client");
+  const { eq } = await import("drizzle-orm");
+  const { signatureExternalRequests } = await import("./db");
+  const [request] = await db.select({
+    status: signatureExternalRequests.status,
+    confirmationExpiresAt: signatureExternalRequests.confirmationExpiresAt,
+    confirmedAt: signatureExternalRequests.confirmedAt,
+  }).from(signatureExternalRequests).where(
+    eq(signatureExternalRequests.confirmationTokenHash, hashToken(confirmationToken)),
+  ).limit(1);
+
+  if (!request) return "invalid";
+  if (request.confirmedAt || request.status !== "pending_confirmation") return "confirmed";
+  if (!request.confirmationExpiresAt || request.confirmationExpiresAt <= new Date()) return "expired";
+  return "pending";
 }
 
 export async function submitExternalRequestWithSession(
@@ -136,7 +305,7 @@ export async function submitExternalRequestWithSession(
 
 export async function getExternalTrackingView(
   trackingToken: string,
-  session: { organizationId: string; email: string },
+  session: { organizationId: string; email?: string },
 ): Promise<ExternalTrackingView | null> {
   const { db } = await import("@/db/client");
   const { and, asc, eq } = await import("drizzle-orm");
@@ -146,7 +315,7 @@ export async function getExternalTrackingView(
     status: signatureExternalRequests.status,
   }).from(signatureExternalRequests).where(and(
     eq(signatureExternalRequests.organizationId, session.organizationId),
-    eq(signatureExternalRequests.requesterEmail, normalizeEmail(session.email)),
+    ...(session.email ? [eq(signatureExternalRequests.requesterEmail, normalizeEmail(session.email))] : []),
     eq(signatureExternalRequests.trackingTokenHash, hashToken(trackingToken)),
   )).limit(1);
   if (!request) return null;
@@ -184,18 +353,36 @@ export async function getExternalTrackingView(
   };
 }
 
+export async function readExternalTrackingByToken(trackingToken: string) {
+  const { db } = await import("@/db/client");
+  const { and, eq, ne } = await import("drizzle-orm");
+  const { signatureExternalRequests } = await import("./db");
+  const [request] = await db.select({ organizationId: signatureExternalRequests.organizationId }).from(signatureExternalRequests).where(and(
+    eq(signatureExternalRequests.trackingTokenHash, hashToken(trackingToken)),
+    ne(signatureExternalRequests.status, "pending_confirmation"),
+  )).limit(1);
+  if (!request) throw new Error("La solicitud no está disponible.");
+  const view = await getExternalTrackingView(trackingToken, request);
+  if (!view) throw new Error("La solicitud no está disponible.");
+  return view;
+}
+
 export async function getExternalRequestInbox(scope: AdminScope): Promise<ExternalRequestInboxRow[]> {
   const { db } = await import("@/db/client");
-  const { and, asc, eq } = await import("drizzle-orm");
+  const { and, asc, eq, ne } = await import("drizzle-orm");
   const { signatureCompanies, signatureExternalRequestLines, signatureExternalRequestPeople, signatureExternalRequests } = await import("./db");
   const rows = await db.select({
     requestId: signatureExternalRequests.id,
     requestStatus: signatureExternalRequests.status,
     requesterEmail: signatureExternalRequests.requesterEmail,
     lineId: signatureExternalRequestLines.id,
+    companyId: signatureExternalRequestLines.companyId,
+    generationJobId: signatureExternalRequestLines.generationJobId,
     fullName: signatureExternalRequestPeople.fullName,
     companyName: signatureCompanies.name,
     email: signatureExternalRequestLines.email,
+    phone: signatureExternalRequestLines.phone,
+    extension: signatureExternalRequestLines.extension,
     submittedSnapshot: signatureExternalRequestLines.submittedSnapshot,
     products: signatureExternalRequestLines.productFlags,
     lineStatus: signatureExternalRequestLines.status,
@@ -203,12 +390,27 @@ export async function getExternalRequestInbox(scope: AdminScope): Promise<Extern
     .innerJoin(signatureExternalRequestLines, and(eq(signatureExternalRequestLines.requestId, signatureExternalRequests.id), eq(signatureExternalRequestLines.organizationId, scope.organizationId)))
     .innerJoin(signatureExternalRequestPeople, eq(signatureExternalRequestPeople.id, signatureExternalRequestLines.personId))
     .innerJoin(signatureCompanies, eq(signatureCompanies.id, signatureExternalRequestLines.companyId))
-    .where(eq(signatureExternalRequestLines.organizationId, scope.organizationId))
+    .where(and(
+      eq(signatureExternalRequestLines.organizationId, scope.organizationId),
+      ne(signatureExternalRequests.status, "pending_confirmation"),
+    ))
     .orderBy(asc(signatureExternalRequestLines.createdAt));
-  return rows.map(row => ({
-    ...row,
-    position: typeof row.submittedSnapshot === "object" && row.submittedSnapshot && "position" in row.submittedSnapshot ? String(row.submittedSnapshot.position) : "",
-    products: row.products as ("signature" | "profile")[],
+  const readinessByKey = new Map<string, ExternalRequestLineReadiness>();
+  return Promise.all(rows.map(async row => {
+    const products = row.products as ("signature" | "profile")[];
+    const key = `${row.companyId}:${[...products].sort().join(",")}`;
+    let readiness = readinessByKey.get(key);
+    if (!readiness) {
+      readiness = await getExternalRequestLineReadiness(scope, row.companyId, products);
+      readinessByKey.set(key, readiness);
+    }
+    return {
+      ...row,
+      position: typeof row.submittedSnapshot === "object" && row.submittedSnapshot && "position" in row.submittedSnapshot ? String(row.submittedSnapshot.position) : "",
+      products,
+      submittedSnapshot: row.submittedSnapshot,
+      readiness,
+    };
   }));
 }
 
@@ -226,6 +428,9 @@ export async function decideExternalRequestLine(
   if (input.action === "approve") {
     const [line] = await db.select().from(signatureExternalRequestLines).where(and(eq(signatureExternalRequestLines.id, input.lineId), eq(signatureExternalRequestLines.organizationId, scope.organizationId))).limit(1);
     if (!line) throw new Error("La línea de solicitud no existe.");
+    const readiness = await getExternalRequestLineReadiness(scope, line.companyId, line.productFlags as ("signature" | "profile")[]);
+    const readinessFailure = readinessError(readiness);
+    if (readinessFailure) throw readinessFailure;
     const [person] = await db.select({ fullName: signatureExternalRequestPeople.fullName }).from(signatureExternalRequestPeople).where(eq(signatureExternalRequestPeople.id, line.personId)).limit(1);
     if (!person) throw new Error("La persona de la solicitud no existe.");
     const position = typeof line.submittedSnapshot === "object" && line.submittedSnapshot && "position" in line.submittedSnapshot ? String(line.submittedSnapshot.position) : "";
@@ -234,7 +439,13 @@ export async function decideExternalRequestLine(
     const collaborator = line.collaboratorId
       ? { id: line.collaboratorId }
       : await createCollaborator(scope, {
-        fullName: person.fullName,
+        ...(typeof line.submittedSnapshot === "object" && line.submittedSnapshot && line.submittedSnapshot.givenName
+          ? {
+            givenName: String(line.submittedSnapshot.givenName),
+            paternalSurname: String(line.submittedSnapshot.paternalSurname ?? ""),
+            maternalSurname: line.submittedSnapshot.maternalSurname ? String(line.submittedSnapshot.maternalSurname) : null,
+          }
+          : { fullName: person.fullName }),
         email: line.email,
         phone: line.phone,
         positionId: positionEntry?.id ?? null,
@@ -300,7 +511,7 @@ export async function generateExternalRequestLine(scope: AdminScope, lineId: str
     acknowledgedAutomaticEmail: false,
   });
   const result = await enqueueGeneration(scope, preview, { deliveryMode: "manual", channel: "email", acknowledgedAutomaticEmail: false });
-  await db.update(signatureExternalRequestLines).set({ status: "generating", updatedAt: new Date() }).where(eq(signatureExternalRequestLines.id, line.id));
+  await db.update(signatureExternalRequestLines).set({ status: "generating", generationJobId: result.jobId, updatedAt: new Date() }).where(eq(signatureExternalRequestLines.id, line.id));
   return result;
 }
 
@@ -447,6 +658,50 @@ export async function submitExternalCorrection(
     await tx.insert(signatureExternalRequestDecisions).values({
       organizationId: session.organizationId,
       requestId: line.requestId,
+      lineId: line.id,
+      actorId: null,
+      action: "requester_correction",
+      note: null,
+      snapshot: { email, position: input.position.trim() },
+    });
+  });
+}
+
+export async function submitExternalCorrectionByToken(
+  trackingToken: string,
+  lineId: string,
+  input: { email: string; position: string },
+) {
+  const { db } = await import("@/db/client");
+  const { and, eq, ne } = await import("drizzle-orm");
+  const { signatureExternalRequestDecisions, signatureExternalRequestLines, signatureExternalRequests } = await import("./db");
+  const email = normalizeEmail(input.email);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !input.position.trim()) throw new Error("El correo y cargo son obligatorios.");
+  const [request] = await db.select({
+    id: signatureExternalRequests.id,
+    organizationId: signatureExternalRequests.organizationId,
+  }).from(signatureExternalRequests).where(and(
+    eq(signatureExternalRequests.trackingTokenHash, hashToken(trackingToken)),
+    ne(signatureExternalRequests.status, "pending_confirmation"),
+  )).limit(1);
+  if (!request) throw new Error("La solicitud no está disponible.");
+  await db.transaction(async tx => {
+    const [line] = await tx.select().from(signatureExternalRequestLines).where(and(
+      eq(signatureExternalRequestLines.id, lineId),
+      eq(signatureExternalRequestLines.organizationId, request.organizationId),
+      eq(signatureExternalRequestLines.requestId, request.id),
+    )).limit(1);
+    if (!line || line.status !== "correction_required") throw new Error("Esta línea ya no admite correcciones.");
+    await tx.update(signatureExternalRequestLines).set({
+      email,
+      emailHash: hashToken(email),
+      currentSnapshot: { ...(line.currentSnapshot as Record<string, unknown>), email, position: input.position.trim() },
+      status: "pending",
+      updatedAt: new Date(),
+    }).where(eq(signatureExternalRequestLines.id, line.id));
+    await tx.insert(signatureExternalRequestDecisions).values({
+      organizationId: request.organizationId,
+      requestId: request.id,
       lineId: line.id,
       actorId: null,
       action: "requester_correction",

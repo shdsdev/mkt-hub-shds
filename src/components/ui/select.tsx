@@ -56,6 +56,7 @@ function SelectTrigger({
 function SelectContent({
   className,
   positionerClassName,
+  container,
   children,
   side = "bottom",
   sideOffset = 0,
@@ -69,9 +70,10 @@ function SelectContent({
     "align" | "alignOffset" | "side" | "sideOffset" | "alignItemWithTrigger"
   > & {
     positionerClassName?: string
+    container?: React.ComponentProps<typeof SelectPrimitive.Portal>["container"]
   }) {
   return (
-    <SelectPrimitive.Portal>
+    <SelectPrimitive.Portal container={container}>
       <SelectPrimitive.Positioner
         side={side}
         sideOffset={sideOffset}

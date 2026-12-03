@@ -19,6 +19,7 @@ export const internalNotificationType = pgEnum("internal_notification_type", [
   "registration_review_blocked",
   "registration_decision",
   "checklist_task_due",
+  "signature_request_received",
 ]);
 
 // UNIQUE(subject_id, notification_type) is the idempotency guard (design.md "Reminder
@@ -61,6 +62,25 @@ export const userNotifications = pgTable(
   (table) => [uniqueIndex("user_notifications_recipient_dedupe_unique").on(table.recipientUserId, table.dedupeKey)],
 );
 
+export const browserPushSubscriptions = pgTable(
+  "browser_push_subscriptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    userAgent: text("user_agent"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("browser_push_subscriptions_endpoint_unique").on(table.endpoint),
+    uniqueIndex("browser_push_subscriptions_user_endpoint_unique").on(table.userId, table.endpoint),
+  ],
+);
+
 export const telegramSettings = pgTable(
   "telegram_settings",
   {
@@ -83,5 +103,6 @@ export const notificationsTables = {
   notificationStatus,
   notificationLog,
   userNotifications,
+  browserPushSubscriptions,
   telegramSettings,
 } as const;

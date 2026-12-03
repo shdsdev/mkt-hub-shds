@@ -1,5 +1,6 @@
 import type { ExternalRequestProduct } from "./external-request-types";
 import { normalizeEmail } from "./external-request-verification";
+import { composeFullName, normalizePersonName } from "./name-normalization";
 
 export type ExternalRequestLineInput = {
   companyId: string;
@@ -11,27 +12,45 @@ export type ExternalRequestLineInput = {
 };
 
 export type ExternalRequestPersonInput = {
+  givenName?: string;
+  paternalSurname?: string;
+  maternalSurname?: string | null;
+  fullName?: string;
+  companies: ExternalRequestLineInput[];
+};
+
+type ValidatedExternalRequestPerson = {
+  givenName?: string;
+  paternalSurname?: string;
+  maternalSurname?: string | null;
   fullName: string;
   companies: ExternalRequestLineInput[];
 };
 
 export type ExternalRequestInput = {
-  people: ExternalRequestPersonInput[];
+  people: ValidatedExternalRequestPerson[];
 };
 
 export function validateExternalRequestInput(
   input: unknown,
   options: { companyIds: Set<string>; availableProducts: ExternalRequestProduct[]; maxPeople: number },
 ): ExternalRequestInput {
-  if (!input || typeof input !== "object" || !Array.isArray((input as ExternalRequestInput).people)) {
+  if (!input || typeof input !== "object" || !Array.isArray((input as { people?: unknown }).people)) {
     throw new Error("La solicitud no es válida.");
   }
-  const people = (input as ExternalRequestInput).people;
+  const people = (input as { people: ExternalRequestPersonInput[] }).people;
   if (people.length < 1 || people.length > options.maxPeople) throw new Error("La cantidad de colaboradores no es válida.");
   const allowed = new Set(options.availableProducts);
   const normalized = people.map(person => {
-    const fullName = typeof person.fullName === "string" ? person.fullName.trim() : "";
-    if (!fullName || !Array.isArray(person.companies) || person.companies.length < 1) {
+    const hasSplitName = [person.givenName, person.paternalSurname, person.maternalSurname]
+      .some(value => value !== undefined && value !== null);
+    const givenName = hasSplitName ? normalizePersonName(typeof person.givenName === "string" ? person.givenName : "") : undefined;
+    const paternalSurname = hasSplitName ? normalizePersonName(typeof person.paternalSurname === "string" ? person.paternalSurname : "") : undefined;
+    const maternalSurname = hasSplitName ? normalizePersonName(typeof person.maternalSurname === "string" ? person.maternalSurname : "") || null : undefined;
+    const fullName = hasSplitName
+      ? composeFullName(givenName ?? "", paternalSurname ?? "", maternalSurname)
+      : typeof person.fullName === "string" ? person.fullName.trim() : "";
+    if (!fullName || (hasSplitName && (!givenName || !paternalSurname)) || !Array.isArray(person.companies) || person.companies.length < 1) {
       throw new Error("El nombre, correo y cargo son obligatorios.");
     }
     const companies = person.companies.map(line => {
@@ -53,7 +72,7 @@ export function validateExternalRequestInput(
         products: [...new Set(line.products)],
       };
     });
-    return { fullName, companies };
+    return { givenName, paternalSurname, maternalSurname, fullName, companies };
   });
   return { people: normalized };
 }

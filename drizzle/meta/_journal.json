@@ -638,6 +638,48 @@
       "when": 1796233000000,
       "tag": "0089_external_signature_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1796251000000,
+      "tag": "0090_external_request_confirmation_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1796252000000,
+      "tag": "0091_external_request_realtime",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1796253000000,
+      "tag": "0092_external_request_generation_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1796254000000,
+      "tag": "0093_backfill_external_request_generation_jobs",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1796255000000,
+      "tag": "0094_signature_request_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1796256000000,
+      "tag": "0095_browser_push_subscriptions",
+      "breakpoints": true
     }
   ]
 }

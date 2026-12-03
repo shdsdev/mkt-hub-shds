@@ -16,3 +16,4 @@ export * from "@/modules/raffles/db";
 export * from "@/modules/questions/db";
 export * from "@/modules/monitoring/db";
 export * from "@/modules/email-marketing/db";
+export * from "@/modules/signatures/db";

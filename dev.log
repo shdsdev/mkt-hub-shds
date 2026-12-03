@@ -1,0 +1,25 @@
+[WARN] Unsupported engine: wanted: {"node":"22.x"} (current: {"node":"v24.18.0","pnpm":"11.20.0"})
+$ next dev "--port" "3001"
+▲ Next.js 16.3.4 (Turbopack)
+- Local:         http://localhost:3001
+- Network:       http://100.122.245.111:3001
+- Environments: .env
+✓ Ready in 504ms
+✓ Running next.config.ts took 683ms
+- Experiments (use with caution):
+  · clientTraceMetadata
+
+○ Compiling / ...
+ GET / 307 in 4.9s (next.js: 3.8s, proxy.ts: 24ms, application-code: 1090ms)
+ GET / 200 in 6.5s (next.js: 4.7s, proxy.ts: 460ms, application-code: 1403ms)
+ GET /login 200 in 1425ms (next.js: 1213ms, proxy.ts: 23ms, application-code: 188ms)
+ POST / 200 in 396ms (next.js: 17ms, proxy.ts: 83ms, application-code: 297ms)
+  └─ ƒ updateUserThemeAction({}) in 92ms app/(protected)/settings/actions.ts
+ GET /campaigns 200 in 1292ms (next.js: 1122ms, proxy.ts: 63ms, application-code: 107ms)
+ GET /events 200 in 1857ms (next.js: 1641ms, proxy.ts: 68ms, application-code: 148ms)
+ GET /events/de710dbf-b56b-4dde-b0d9-c2dbe85209ca/dashboard 200 in 2.3s (next.js: 2.1s, proxy.ts: 60ms, application-code: 142ms)
+ GET /events/de710dbf-b56b-4dde-b0d9-c2dbe85209ca/internal-form 200 in 2.0s (next.js: 1806ms, proxy.ts: 63ms, application-code: 170ms)
+ GET /events/de710dbf-b56b-4dde-b0d9-c2dbe85209ca/check-in 200 in 2.0s (next.js: 1775ms, proxy.ts: 109ms, application-code: 117ms)
+○ Compiling /_not-found/page ...
+ GET /email-marketing/campaigns/new 404 in 8.2s (next.js: 6.7s, proxy.ts: 452ms, application-code: 1121ms)
+[ELIFECYCLE] Command failed with exit code 1.

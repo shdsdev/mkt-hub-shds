@@ -2,8 +2,9 @@ import Link from "next/link";
 import { Bell, Check } from "lucide-react";
 import { getCurrentUser } from "@/modules/auth";
 import { isActive } from "@/modules/users";
-import { listUserNotifications } from "@/modules/notifications";
+import { getBrowserPushPublicKey, listUserNotifications } from "@/modules/notifications";
 import { markNotificationReadAction } from "./actions";
+import { BrowserNotifications } from "./browser-notifications";
 
 export default async function NotificationsPage() {
   const user = await getCurrentUser();
@@ -16,6 +17,7 @@ export default async function NotificationsPage() {
         <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">Marketing Hub</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight">Notificaciones</h1>
       </div>
+      {user.profile.role === "ADMIN" ? <BrowserNotifications publicKey={getBrowserPushPublicKey()} /> : null}
       {notifications.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border p-12 text-center">
           <Bell className="size-8 text-muted-foreground" aria-hidden="true" />
@@ -36,8 +38,15 @@ export default async function NotificationsPage() {
                 </time>
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-3">
+                <span className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
+                  {notification.type === "signature_request_received" ? "Solicitud de firma externa" : "Actualización de evento"}
+                </span>
                 <Link href={notification.href} className="text-sm font-medium text-primary underline underline-offset-4">
-                  {notification.type === "checklist_task_due" ? "Ver tarea" : "Revisar solicitud"}
+                  {notification.type === "checklist_task_due"
+                    ? "Ver tarea"
+                    : notification.type === "signature_request_received"
+                      ? "Revisar solicitud de firma"
+                      : "Revisar solicitud"}
                 </Link>
                 {!notification.readAt ? (
                   <form action={markNotificationReadAction}>

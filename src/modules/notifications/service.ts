@@ -2,6 +2,8 @@ import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { env } from "@/lib/env";
 import type { EventEmailContent } from "@/lib/events/event-email-content";
+import { listActiveAdminIdsByOrganization } from "@/modules/users";
+import { sendBrowserPushNotifications } from "./push";
 import {
   notificationLog,
   notificationSubjectType,
@@ -19,7 +21,7 @@ export type CreateInternalNotificationsInput = {
   organizationId: string;
   recipientUserIds: string[];
   subjectId: string;
-  type: "registration_submitted" | "registration_review_blocked" | "registration_decision" | "checklist_task_due";
+  type: "registration_submitted" | "registration_review_blocked" | "registration_decision" | "checklist_task_due" | "signature_request_received";
   title: string;
   body: string;
   href: string;
@@ -40,6 +42,17 @@ export async function createInternalNotifications(input: CreateInternalNotificat
   }));
   if (input.type === "checklist_task_due") {
     await db.insert(userNotifications).values(rows).onConflictDoNothing();
+    return;
+  }
+  if (input.type === "signature_request_received") {
+    const inserted = await db.insert(userNotifications).values(rows).onConflictDoNothing()
+      .returning({ recipientUserId: userNotifications.recipientUserId });
+    if (inserted.length > 0) {
+      await sendBrowserPushNotifications({
+        recipientUserIds: inserted.map((row) => row.recipientUserId),
+        payload: { title: input.title, body: input.body, href: input.href },
+      });
+    }
     return;
   }
   await db.transaction(async (tx) => {
@@ -208,6 +221,41 @@ export async function sendViaResend(
       error: error instanceof Error ? error.message : "Unknown Resend error",
     };
   }
+}
+
+export async function listActiveOrganizationAdminIds(organizationId: string): Promise<string[]> {
+  return listActiveAdminIdsByOrganization(organizationId);
+}
+
+export async function sendViaMailpit(input: ResendSendInput & {
+  baseUrl: string;
+  fetcher?: typeof fetch;
+}): Promise<ResendSendResult> {
+  try {
+    const response = await (input.fetcher ?? fetch)(`${input.baseUrl.replace(/\/$/, "")}/api/v1/send`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        From: { Email: input.from ?? "no-reply@example.test" },
+        To: [{ Email: input.to }],
+        Subject: input.subject,
+        HTML: input.html,
+      }),
+    });
+    if (!response.ok) {
+      return { ok: false, error: `Mailpit ${response.status}: ${await response.text().catch(() => "")}` };
+    }
+    return { ok: true, messageId: "mailpit" };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : "Unknown Mailpit error" };
+  }
+}
+
+export async function sendEmail(input: ResendSendInput): Promise<ResendSendResult> {
+  if (env.EMAIL_TRANSPORT === "mailpit") {
+    return sendViaMailpit({ ...input, baseUrl: env.MAILPIT_URL, from: input.from ?? env.MAILPIT_FROM });
+  }
+  return sendViaResend(input);
 }
 
 export type RaffleWinnerEmailInput = {

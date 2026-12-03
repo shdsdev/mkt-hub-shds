@@ -2,6 +2,7 @@
 // (ARCHITECTURE.md I-4).
 export {
   createInternalNotifications,
+  listActiveOrganizationAdminIds,
   listUserNotifications,
   markUserNotificationRead,
   claimNotification,
@@ -15,6 +16,8 @@ export {
   sendReminderEmail,
   sendRaffleWinnerEmail,
   sendViaResend,
+  sendViaMailpit,
+  sendEmail,
   type NotificationSubjectType,
   type NotificationType,
   type NotificationLogRow,
@@ -26,6 +29,12 @@ export {
   type UserNotificationRow,
   type CreateInternalNotificationsInput,
 } from "./service";
+export {
+  getBrowserPushPublicKey,
+  removeBrowserPushSubscription,
+  saveBrowserPushSubscription,
+  type BrowserPushSubscriptionInput,
+} from "./push";
 export { summarizeReminderStatuses, type ReminderStatusSummary } from "./reminder-diagnostics";
 export { buildRegistrationTelegramMessage, sendTelegramMessage, type TelegramReplyMarkup } from "./telegram";
 export {

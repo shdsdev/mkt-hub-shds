@@ -26,6 +26,11 @@ const eslintConfig = defineConfig([
           capture: ["module"],
         },
         {
+          pattern: "src/modules/*/client.ts",
+          category: "public",
+          capture: ["module"],
+        },
+        {
           pattern: "src/modules/*/db.ts",
           category: "schema",
           capture: ["module"],

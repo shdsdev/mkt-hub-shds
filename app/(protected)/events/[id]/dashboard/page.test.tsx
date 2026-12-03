@@ -98,8 +98,8 @@ describe("EventDashboardPage", () => {
     await expect(EventDashboardPage({ params: params("event-1") })).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
-  it("renders visits, registrations, attendance, and a formatted conversion rate", async () => {
-    mocks.getEventInsights.mockResolvedValue({ visits: 100, registrations: 40, people: 55, companies: 12, attendance: 10, conversion: 0.4, confirmedSeats: 42, capacity: 100 });
+  it("renders attendance rate and check-in people separately", async () => {
+    mocks.getEventInsights.mockResolvedValue({ visits: 100, registrations: 40, people: 55, companies: 12, attendance: 10, attendanceRate: 10 / 42, conversion: 0.4, confirmedSeats: 42, capacity: 100 });
     mocks.getEventDashboardData.mockResolvedValue({
       activity: [],
       statuses: [],
@@ -115,7 +115,10 @@ describe("EventDashboardPage", () => {
     expect(json).toContain("40");
     expect(json).toContain("55");
     expect(json).toContain("12");
+    expect(json).toContain("Tasa de asistencia");
+    expect(json).toContain('"attendance":10');
     expect(json).toContain("10");
+    expect(json).toContain("24%");
     expect(json).toContain("40%");
     expect(json).toContain("42");
     expect(json).toContain("100");

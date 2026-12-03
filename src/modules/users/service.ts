@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { authUsers } from "@/db/auth-schema-ref";
 import { users, organizations, userRole, userStatus } from "./db";
@@ -76,6 +76,18 @@ export function isAdmin(profile: Pick<Profile, "role">): boolean {
 
 export function isReception(profile: Pick<Profile, "role">): boolean {
   return profile.role === "RECEPTION";
+}
+
+export async function listActiveAdminIdsByOrganization(organizationId: string): Promise<string[]> {
+  const rows = await db
+    .select({ id: users.id, role: users.role, status: users.status })
+    .from(users)
+    .where(and(
+      eq(users.organizationId, organizationId),
+      eq(users.role, "ADMIN"),
+      eq(users.status, "active"),
+    ));
+  return rows.map((row) => row.id);
 }
 
 export function isActive(profile: Pick<Profile, "status">): boolean {

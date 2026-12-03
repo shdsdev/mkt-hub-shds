@@ -1573,6 +1573,7 @@ describe("events service — getEventInsights", () => {
       people: 3,
       companies: 2,
       attendance: 10,
+      attendanceRate: 10 / 42,
       conversion: 0.4,
       confirmedSeats: 42,
       capacity: 100,

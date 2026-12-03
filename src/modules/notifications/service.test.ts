@@ -27,6 +27,7 @@ vi.mock("@/lib/env", () => ({
 import {
   claimNotification,
   createInternalNotifications,
+  listActiveOrganizationAdminIds,
   getReminderNotificationStatusCounts,
   markNotificationSent,
   markNotificationFailed,
@@ -98,10 +99,44 @@ describe("createInternalNotifications registration deletion guard", () => {
     expect(chain.values).toHaveBeenCalledWith([expect.objectContaining({ type: "checklist_task_due" })]);
   });
 
+  it("keeps signature request notifications on the independent nontransactional path", async () => {
+    const chain = insertChain([]);
+    insertMock.mockReturnValue(chain);
+    await createInternalNotifications({
+      ...input,
+      type: "signature_request_received",
+      title: "Nueva solicitud de firma",
+      body: "Nueva solicitud de firma de Javier Enriquez.",
+      href: "/utilities/signatures/requests",
+      dedupeKey: "signature-request-1",
+    });
+    expect(transactionMock).not.toHaveBeenCalled();
+    expect(insertMock).toHaveBeenCalledWith(userNotifications);
+    expect(chain.values).toHaveBeenCalledWith([expect.objectContaining({ type: "signature_request_received" })]);
+  });
+
   it("does nothing when there are no recipients", async () => {
     await createInternalNotifications({ ...input, recipientUserIds: [] });
     expect(transactionMock).not.toHaveBeenCalled();
     expect(insertMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("organization notification recipients", () => {
+  it("lists only active organization administrators", async () => {
+    const chain = {
+      from: vi.fn(),
+      where: vi.fn(),
+    };
+    chain.from.mockReturnValue(chain);
+    chain.where.mockResolvedValue([
+      { id: "admin-1", role: "ADMIN", status: "active" },
+      { id: "admin-2", role: "ADMIN", status: "active" },
+    ]);
+    selectMock.mockReturnValue(chain);
+
+    await expect(listActiveOrganizationAdminIds("org-1")).resolves.toEqual(["admin-1", "admin-2"]);
+    expect(chain.where).toHaveBeenCalled();
   });
 });
 

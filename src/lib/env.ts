@@ -23,6 +23,12 @@ export const env = {
   get NEXT_PUBLIC_SUPABASE_ANON_KEY() {
     return required("NEXT_PUBLIC_SUPABASE_ANON_KEY");
   },
+  get SUPABASE_SERVICE_ROLE_KEY() {
+    return required("SUPABASE_SERVICE_ROLE_KEY");
+  },
+  get SIGNATURES_STORAGE_BUCKET() {
+    return process.env.SIGNATURES_STORAGE_BUCKET?.trim() || "signatures-private";
+  },
   // Shared secret the external cron-job.org webhook presents as `Authorization: Bearer <value>`
   // against `app/api/jobs/event-reminders/route.ts` (design.md "Reminder trigger"). Read only
   // through this getter — never raw `process.env` — so a missing secret fails fast with a named
@@ -55,11 +61,29 @@ export const env = {
   get RESEND_WEBHOOK_SECRET() {
     return process.env.RESEND_WEBHOOK_SECRET ?? "";
   },
+  get EMAIL_TRANSPORT() {
+    return process.env.EMAIL_TRANSPORT === "mailpit" ? "mailpit" as const : "resend" as const;
+  },
+  get MAILPIT_URL() {
+    return process.env.MAILPIT_URL ?? "http://localhost:8025";
+  },
+  get MAILPIT_FROM() {
+    return process.env.MAILPIT_FROM ?? "no-reply@example.test";
+  },
   get TELEGRAM_BOT_TOKEN() {
     return required("TELEGRAM_BOT_TOKEN");
   },
   get NEXT_PUBLIC_APP_ORIGIN() {
     return required("NEXT_PUBLIC_APP_ORIGIN");
+  },
+  get NEXT_PUBLIC_VAPID_PUBLIC_KEY() {
+    return process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
+  },
+  get VAPID_PRIVATE_KEY() {
+    return process.env.VAPID_PRIVATE_KEY ?? "";
+  },
+  get VAPID_SUBJECT() {
+    return process.env.VAPID_SUBJECT ?? "";
   },
   get NEXT_PUBLIC_GA_MEASUREMENT_ID() {
     return process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? "";

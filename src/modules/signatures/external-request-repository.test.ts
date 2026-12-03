@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildExternalRequestSnapshot, toExternalTrackingView, type ExternalRequestRecord } from "./external-request-repository";
+import { signatureExternalRequestLines } from "./db";
 
 describe("external request repository serialization", () => {
   it("returns only requester-safe line state and correction notes", () => {
@@ -48,5 +49,10 @@ describe("external request repository serialization", () => {
     expect(snapshot.lines).toHaveLength(2);
     expect(snapshot.lines.map(line => line.email)).toEqual(["ana.a@example.com", "ana.b@example.com"]);
     expect(snapshot.lines[0].products).toEqual(["signature", "profile"]);
+  });
+
+  it("maps submitted and current snapshots to their distinct database columns", () => {
+    expect(signatureExternalRequestLines.submittedSnapshot.name).toBe("submitted_snapshot");
+    expect(signatureExternalRequestLines.currentSnapshot.name).toBe("current_snapshot");
   });
 });

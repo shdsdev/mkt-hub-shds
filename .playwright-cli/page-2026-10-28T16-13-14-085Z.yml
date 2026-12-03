@@ -1,0 +1,19 @@
+- generic [active] [ref=e1]:
+  - main [ref=e2]:
+    - generic [ref=e3]:
+      - paragraph [ref=e12]: Marketing Hub
+      - blockquote [ref=e14]:
+        - paragraph [ref=e15]: Enlaces cortos, códigos QR y analíticas — todo en un solo lugar para el equipo de marketing.
+        - generic [ref=e16]: ~ Shades de México
+    - generic [ref=e23]:
+      - generic [ref=e24]:
+        - heading "Bienvenido de vuelta" [level=1] [ref=e25]
+        - paragraph [ref=e26]: Ingresá con tu correo y contraseña.
+      - button "Continuar con Google" [ref=e27]
+      - generic [ref=e28]: O
+      - generic [ref=e32]:
+        - textbox "tu.correo@shadesdemexico.com" [ref=e34]
+        - textbox "Contraseña" [ref=e36]
+        - button "Iniciar sesión" [ref=e37]
+      - button "Crear o restablecer contraseña" [ref=e38]
+  - button "Open Next.js Dev Tools" [ref=e44] [cursor=pointer]

@@ -1,7 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { decideExternalRequestLine, generateExternalRequestLine, requireSignatureAdmin } from "@/modules/signatures";
+import { advanceGenerationProgress, decideExternalRequestLine, generateExternalRequestLine, getExternalRequestInbox, requireSignatureAdmin } from "@/modules/signatures";
+
+export async function readExternalRequestInboxAction() {
+  try {
+    return { ok: true as const, rows: await getExternalRequestInbox(await requireSignatureAdmin()) };
+  } catch (error) {
+    return { ok: false as const, error: error instanceof Error ? error.message : "No se pudieron actualizar las solicitudes." };
+  }
+}
 
 export async function decideExternalRequestLineAction(
   lineId: string,
@@ -24,5 +32,15 @@ export async function generateExternalRequestLineAction(lineId: string) {
     return { ok: true as const, jobId: result.jobId };
   } catch (error) {
     return { ok: false as const, error: error instanceof Error ? error.message : "No se pudo iniciar la generación." };
+  }
+}
+
+export async function advanceExternalRequestGenerationAction(jobId: string) {
+  try {
+    const data = await advanceGenerationProgress(await requireSignatureAdmin(), jobId);
+    revalidatePath("/utilities/signatures/requests");
+    return { ok: true as const, data };
+  } catch (error) {
+    return { ok: false as const, error: error instanceof Error ? error.message : "No se pudo avanzar la generación." };
   }
 }

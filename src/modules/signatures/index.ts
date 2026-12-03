@@ -65,9 +65,12 @@ export {
 } from "./external-request-settings";
 export type { ExternalRequestSettingsRecord, ExternalRequestSettingsRepository } from "./external-request-settings";
 export { hashVerificationCode, isAuthorizedRequesterDomain, normalizeEmail } from "./external-request-verification";
-export { createExternalRequestLink, decideExternalRequestLine, generateExternalRequestLine, getExternalRequestFormData, getExternalRequestInbox, getExternalTrackingView, readExternalTracking, requestExternalTrackingCode, requestExternalVerificationCode, submitExternalRequest, submitExternalRequestWithSession, submitExternalCorrection, verifyExternalTrackingCode, verifyExternalVerificationCode } from "./external-requests";
-export type { ExternalRequestFormData, ExternalRequestInboxRow } from "./external-requests";
+export { confirmExternalRequest, createExternalRequestLink, decideExternalRequestLine, generateExternalRequestLine, getExternalRequestConfirmationStatus, getExternalRequestFormData, getExternalRequestInbox, getExternalTrackingView, readExternalTracking, readExternalTrackingByToken, requestExternalConfirmation, requestExternalTrackingCode, requestExternalVerificationCode, submitExternalRequest, submitExternalRequestWithSession, submitExternalCorrection, submitExternalCorrectionByToken, verifyExternalTrackingCode, verifyExternalVerificationCode } from "./external-requests";
+export type { ExternalRequestConfirmationStatus, ExternalRequestFormData, ExternalRequestInboxRow } from "./external-requests";
+export { getExternalRequestLineReadinessMessage } from "./signature-request-readiness";
+export type { ExternalRequestLineMissingRequirement, ExternalRequestLineReadiness } from "./signature-request-readiness";
 export { validateExternalRequestInput } from "./external-request-validation";
+export { toPublicExternalRequestError } from "./external-request-errors";
 export type { ExternalRequestInput, ExternalRequestLineInput, ExternalRequestPersonInput } from "./external-request-validation";
 export type {
   ExternalRequestDecisionAction,

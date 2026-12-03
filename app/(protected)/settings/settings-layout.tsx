@@ -12,6 +12,7 @@ const settingsNav = [
   { label: "Usuarios", href: "/settings/users", adminOnly: true },
   { label: "Integraciones", href: "/settings/integrations", adminOnly: true },
   { label: "Monitoreo", href: "/settings/monitoring", adminOnly: true },
+  { label: "Notificaciones", href: "/settings/notifications", adminOnly: true },
 ];
 
 export function SettingsLayout({

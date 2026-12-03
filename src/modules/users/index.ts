@@ -11,6 +11,7 @@ export {
   createProfile,
   isAdmin,
   isActive,
+  listActiveAdminIdsByOrganization,
   type Profile,
   type UserRole,
   type UserStatus,

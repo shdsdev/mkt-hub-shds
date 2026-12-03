@@ -344,6 +344,15 @@ export function AppSidebar({ email, role, targetThemeId, targetThemeMode }: { em
           </SidebarGroupContent>
         </SidebarGroup>
 
+        {role === "ADMIN" ? <SidebarGroup className="p-0">
+          <SidebarGroupLabel className="mb-1 h-auto px-0 py-1 text-xs text-sidebar-muted">Utilidades</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu className="gap-1.5">
+              <NavItem href="/utilities/signatures" idle={Mail} active={Mail}>Generador de firmas</NavItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup> : null}
+
         {!eventsOnly && <SidebarGroup className="p-0">
           <SidebarGroupLabel className="mb-1 h-auto px-0 py-1 text-xs text-sidebar-muted">
             Sistema

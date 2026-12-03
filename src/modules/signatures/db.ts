@@ -14,7 +14,7 @@ export const signatureDeliveryStatus = pgEnum("signature_delivery_status", ["pen
 export const signatureDeliveryMode = pgEnum("signature_delivery_mode", ["manual", "automatic"]);
 export const signatureChannel = pgEnum("signature_channel", ["email", "whatsapp"]);
 export const signatureDeliveryEvent = pgEnum("signature_delivery_event", ["email", "download", "chat_opened"]);
-export const externalRequestStatus = pgEnum("signature_external_request_status", ["submitted", "in_review", "partially_approved", "ready_to_generate", "generating", "generated", "rejected", "completed"]);
+export const externalRequestStatus = pgEnum("signature_external_request_status", ["pending_confirmation", "submitted", "in_review", "partially_approved", "ready_to_generate", "generating", "generated", "rejected", "completed"]);
 export const externalRequestLineStatus = pgEnum("signature_external_request_line_status", ["pending", "correction_required", "approved", "rejected", "generating", "generated", "failed"]);
 export const externalRequestProduct = pgEnum("signature_external_request_product", ["signature", "profile"]);
 export const externalRequestDeliveryDestination = pgEnum("signature_external_request_delivery_destination", ["requester", "collaborators", "both"]);
@@ -284,7 +284,10 @@ export const signatureExternalRequests = pgTable("signature_external_requests", 
   status: externalRequestStatus("status").notNull().default("submitted"),
   requesterEmail: text("requester_email").notNull(),
   requesterEmailHash: text("requester_email_hash").notNull(),
-  trackingTokenHash: text("tracking_token_hash").notNull().unique(),
+  trackingTokenHash: text("tracking_token_hash").unique(),
+  confirmationTokenHash: text("confirmation_token_hash").unique(),
+  confirmationExpiresAt: timestamp("confirmation_expires_at", { withTimezone: true }),
+  confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
   submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
@@ -314,6 +317,7 @@ export const signatureExternalRequestLines = pgTable("signature_external_request
   personId: uuid("person_id").notNull(),
   companyId: uuid("company_id").notNull(),
   collaboratorId: uuid("collaborator_id"),
+  generationJobId: uuid("generation_job_id"),
   email: text("email").notNull(),
   emailHash: text("email_hash").notNull(),
   phone: text("phone"),
@@ -321,8 +325,8 @@ export const signatureExternalRequestLines = pgTable("signature_external_request
   positionId: uuid("position_id"),
   productFlags: jsonb("product_flags").$type<("signature" | "profile")[]>().notNull(),
   status: externalRequestLineStatus("status").notNull().default("pending"),
-  submittedSnapshot: snapshot(),
-  currentSnapshot: snapshot(),
+  submittedSnapshot: jsonb("submitted_snapshot").$type<Record<string, unknown>>().notNull(),
+  currentSnapshot: jsonb("current_snapshot").$type<Record<string, unknown>>().notNull(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [
@@ -331,6 +335,7 @@ export const signatureExternalRequestLines = pgTable("signature_external_request
   foreignKey({ columns: [t.organizationId, t.personId], foreignColumns: [signatureExternalRequestPeople.organizationId, signatureExternalRequestPeople.id], name: "signature_external_request_lines_person_fk" }),
   foreignKey({ columns: [t.organizationId, t.companyId], foreignColumns: [signatureCompanies.organizationId, signatureCompanies.id], name: "signature_external_request_lines_company_fk" }),
   foreignKey({ columns: [t.organizationId, t.collaboratorId], foreignColumns: [signatureCollaborators.organizationId, signatureCollaborators.id], name: "signature_external_request_lines_collaborator_fk" }),
+  foreignKey({ columns: [t.organizationId, t.generationJobId], foreignColumns: [signatureJobs.organizationId, signatureJobs.id], name: "signature_external_request_lines_generation_job_fk" }),
   index("signature_external_request_lines_status_idx").on(t.organizationId, t.status, t.createdAt),
   index("signature_external_request_lines_email_idx").on(t.organizationId, t.emailHash),
 ]).enableRLS();

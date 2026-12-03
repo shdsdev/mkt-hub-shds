@@ -1,4 +1,10 @@
 services:
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
   app:
     build:
       context: .
@@ -10,3 +16,9 @@ services:
     env_file: .env
     ports:
       - "3000:3000"
+    environment:
+      EMAIL_TRANSPORT: mailpit
+      MAILPIT_URL: http://mailpit:8025
+      MAILPIT_FROM: no-reply@example.test
+    depends_on:
+      - mailpit

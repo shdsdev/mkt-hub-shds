@@ -1,0 +1,18 @@
+import { Badge } from "@/components/ui/badge";
+import Link from "next/link";
+import { buildGenerationItemLog } from "@/modules/signatures";
+
+type Detail = {
+  id: string;
+  companyName: string;
+  generationStatus: string;
+  deliveryLabel: string;
+  collaboratorCount: number;
+  artifactCount: number;
+  createdAt: Date;
+  items: Array<{ id: string; type: string; generationStatus: string; templateVersion: number; snapshot: Record<string, unknown>; createdAt: Date; completedAt: Date | null; lastError: string | null }>;
+};
+
+export function HistoryDetailScreen({ detail }: { detail: Detail }) {
+  return <div className="flex min-w-0 flex-col gap-6"><header><Link className="text-sm text-muted-foreground hover:text-foreground" href="/utilities/signatures/history">← Volver al historial</Link><h1 className="mt-3 font-heading text-3xl font-semibold tracking-tight">Detalle de generación</h1><p className="mt-2 text-sm text-muted-foreground">{detail.companyName} · {detail.createdAt.toLocaleString("es-MX")}</p></header><section className="grid gap-3 rounded-2xl border border-border bg-card p-5 sm:grid-cols-4"><div><p className="text-xs text-muted-foreground">Estado</p><p className="font-medium">{detail.generationStatus}</p></div><div><p className="text-xs text-muted-foreground">Entrega</p><p className="font-medium">{detail.deliveryLabel}</p></div><div><p className="text-xs text-muted-foreground">Colaboradores</p><p className="font-medium">{detail.collaboratorCount}</p></div><div><p className="text-xs text-muted-foreground">Archivos</p><p className="font-medium">{detail.artifactCount}</p></div></section><section className="min-w-0 rounded-2xl border border-border bg-card p-4 md:p-6"><h2 className="mb-4 font-semibold">Archivos de la generación</h2><div className="max-w-full overflow-x-auto rounded-xl border border-border"><table className="w-full min-w-[620px] text-left text-sm"><caption className="sr-only">Archivos generados</caption><thead className="bg-muted/50"><tr><th scope="col" className="p-4">Colaborador</th><th scope="col" className="p-4">Producto</th><th scope="col" className="p-4">Versión</th><th scope="col" className="p-4">Estado</th><th scope="col" className="p-4">Acción</th></tr></thead><tbody>{detail.items.map(item => <tr key={item.id} className="border-t border-border"><th scope="row" className="p-4 font-medium">{String(item.snapshot.fullName ?? item.snapshot.email ?? item.id)}</th><td className="p-4">{item.type}</td><td className="p-4">v{item.templateVersion}</td><td className="p-4"><Badge>{item.generationStatus}</Badge></td><td className="p-4">{item.generationStatus === "completed" ? <Link className="font-medium text-primary underline-offset-4 hover:underline" href={`/utilities/signatures/history/${detail.id}/items/${item.id}`}>Descargar PNG</Link> : <span className="text-xs text-muted-foreground">Corrige la plantilla y crea una nueva generación.</span>}</td></tr>)}</tbody></table></div></section><section aria-label="Historial de archivos" className="rounded-2xl border border-border bg-card p-4 md:p-6"><h2 className="mb-4 font-semibold">Historial de archivos</h2><div className="grid gap-3" role="log" aria-live="polite">{detail.items.map(item => <details key={`${item.id}-log`} className="rounded-xl border border-border bg-black/30 p-3"><summary className="cursor-pointer text-sm font-medium">{String(item.snapshot.fullName ?? item.snapshot.email ?? item.id)} · {item.type} · {item.generationStatus}</summary><pre className="mt-3 max-w-full overflow-x-auto whitespace-pre-wrap font-mono text-xs text-muted-foreground">{buildGenerationItemLog(item).join("\n")}</pre></details>)}</div></section></div>;
+}
