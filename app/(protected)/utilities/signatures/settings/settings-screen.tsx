@@ -1,13 +1,14 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
-import Link from "next/link";
+import { Check, Copy, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/checkbox";
 import type { CatalogEntry, Company, ExternalRequestSettingsRecord, SignatureSettings } from "@/modules/signatures";
 import { CompanyBadge } from "../company-badge";
+import { SignatureSectionNav } from "../signature-section-nav";
 import { CompanyColorPicker } from "./company-color-picker";
 import { CompanyColorEditor } from "./company-color-editor";
 import {
@@ -55,6 +56,8 @@ export function SettingsScreen({ data }: { data: SettingsData }) {
   const [companyColor, setCompanyColor] = useState<string | null>(null);
   const [companyName, setCompanyName] = useState("");
   const [catalogs, setCatalogs] = useState(data.catalogs);
+  const [deliveryDestination, setDeliveryDestination] = useState(externalSettings.defaultDeliveryDestination);
+  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">("idle");
   const persistedDefaults = {
     deliveryMode: data.settings.defaultDeliveryMode,
     channel: data.settings.defaultChannel,
@@ -75,6 +78,23 @@ export function SettingsScreen({ data }: { data: SettingsData }) {
   useEffect(() => {
     if (catalogState.catalog) setCatalogs(current => current.some(catalog => catalog.id === catalogState.catalog?.id) ? current : [...current, catalogState.catalog!]);
   }, [catalogState.catalog]);
+  useEffect(() => {
+    setDeliveryDestination(externalSettings.defaultDeliveryDestination);
+  }, [externalSettings.defaultDeliveryDestination]);
+
+  const formUrl = linkState.formToken
+    ? `${typeof window === "undefined" ? "" : window.location.origin}/request/signatures/${linkState.formToken}`
+    : null;
+
+  async function copyFormUrl() {
+    if (!formUrl) return;
+    try {
+      await navigator.clipboard.writeText(formUrl);
+      setCopyStatus("copied");
+    } catch {
+      setCopyStatus("failed");
+    }
+  }
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -83,14 +103,7 @@ export function SettingsScreen({ data }: { data: SettingsData }) {
         <h1 className="mt-2 font-heading text-3xl font-semibold">Configuración</h1>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Administra empresas, puestos, áreas y valores predeterminados de esta organización.</p>
       </header>
-      <nav aria-label="Secciones del generador" className="flex flex-wrap gap-2 border-b border-border pb-4">
-        <Link className="rounded-lg px-3 py-1 text-sm text-muted-foreground hover:text-foreground" href="/utilities/signatures/collaborators">Colaboradores</Link>
-        <Link className="rounded-lg px-3 py-1 text-sm text-muted-foreground hover:text-foreground" href="/utilities/signatures/templates">Plantillas</Link>
-        <Link className="rounded-lg px-3 py-1 text-sm text-muted-foreground hover:text-foreground" href="/utilities/signatures/generation">Generaciones</Link>
-        <Link className="rounded-lg px-3 py-1 text-sm text-muted-foreground hover:text-foreground" href="/utilities/signatures/requests">Solicitudes</Link>
-        <Link className="rounded-lg px-3 py-1 text-sm text-muted-foreground hover:text-foreground" href="/utilities/signatures/history">Historial</Link>
-        <span className="rounded-lg bg-primary px-3 py-1 text-sm text-primary-foreground">Configuración</span>
-      </nav>
+      <SignatureSectionNav active="settings" />
 
       <section className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-2xl border border-border bg-card p-5 md:p-7">
@@ -187,7 +200,9 @@ export function SettingsScreen({ data }: { data: SettingsData }) {
           <Checkbox name="requesterEmailNotifications" defaultChecked={externalSettings.requesterEmailNotifications} label="Avisar por correo al solicitante" />
           <Checkbox name="collaboratorEmailNotifications" defaultChecked={externalSettings.collaboratorEmailNotifications} label="Avisar por correo a colaboradores" />
           <label className="grid gap-2 text-sm font-medium">Destino predeterminado de entrega
-            <Select name="defaultDeliveryDestination" defaultValue={externalSettings.defaultDeliveryDestination}>
+            <Select name="defaultDeliveryDestination" value={deliveryDestination} onValueChange={value => {
+              if (value === "requester" || value === "collaborators" || value === "both") setDeliveryDestination(value);
+            }}>
               <SelectTrigger aria-label="Destino predeterminado"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="requester">Solicitante</SelectItem><SelectItem value="collaborators">Colaboradores</SelectItem><SelectItem value="both">Ambos</SelectItem></SelectContent>
             </Select>
@@ -202,7 +217,27 @@ export function SettingsScreen({ data }: { data: SettingsData }) {
             <form action={linkAction} className="mt-3">
               <Button type="submit" variant="outline" disabled={linkPending}>{linkPending ? "Creando…" : "Crear liga"}</Button>
             </form>
-            {linkState.formToken ? <p className="mt-3 break-all rounded-lg bg-muted p-3 font-mono text-xs">{typeof window === "undefined" ? `/request/signatures/${linkState.formToken}` : `${window.location.origin}/request/signatures/${linkState.formToken}`}</p> : null}
+            {formUrl ? <div className="mt-3 grid gap-3">
+              <output aria-label="Liga del formulario" className="break-all rounded-lg bg-muted p-3 font-mono text-xs">{formUrl}</output>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={copyFormUrl} aria-label="Copiar liga del formulario">
+                  {copyStatus === "copied" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+                  {copyStatus === "copied" ? "Copiada" : "Copiar liga"}
+                </Button>
+                <a
+                  href={formUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-8 items-center justify-center gap-2 rounded-lg border border-input bg-background px-3 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <ExternalLink aria-hidden="true" />
+                  Abrir liga
+                </a>
+              </div>
+              <p className="min-h-5 text-sm text-muted-foreground" role="status" aria-live="polite">
+                {copyStatus === "failed" ? "No se pudo copiar la liga." : copyStatus === "copied" ? "Liga copiada al portapapeles." : ""}
+              </p>
+            </div> : null}
             {linkState.error ? <p role="alert" className="mt-2 text-sm text-destructive">{linkState.error}</p> : null}
         </div>
       </section>

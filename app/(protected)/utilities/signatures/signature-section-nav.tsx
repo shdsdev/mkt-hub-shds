@@ -9,7 +9,7 @@ const sections = [
   { href: "/utilities/signatures/settings", label: "Configuración", key: "settings" },
 ] as const;
 
-export function SignatureSectionNav({ active }: { active: "collaborators" | "requests" }) {
+export function SignatureSectionNav({ active }: { active: "collaborators" | "requests" | "templates" | "generation" | "history" | "settings" }) {
   return <nav aria-label="Secciones del generador" className="flex flex-wrap gap-2 border-b border-border pb-4">
     {active === "collaborators"
       ? <Badge aria-current="page">Colaboradores</Badge>
