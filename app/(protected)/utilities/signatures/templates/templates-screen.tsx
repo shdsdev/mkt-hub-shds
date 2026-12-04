@@ -306,7 +306,7 @@ export function TemplatesScreen({ initialData }: { initialData: TemplateEditorDa
                       <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={() => setConfirmDeleteId(undefined)}>Cancelar</Button>
                     </div>
                     : <div className="flex flex-wrap items-center gap-2">
-                      <Button type="button" size="sm" variant="outline" disabled={pending} aria-pressed={editingPublished?.id === template.id} onClick={() => startEditingPublished(template)}>{editingPublished?.id === template.id ? "Editando" : "Editar"}</Button>
+                      <Button type="button" size="sm" variant="outline" disabled={pending || editingPublished?.id === template.id} aria-pressed={editingPublished?.id === template.id} onClick={() => startEditingPublished(template)}>{editingPublished?.id === template.id ? "Editando" : "Editar"}</Button>
                       <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={() => setConfirmDeleteId(template.id)}>Eliminar</Button>
                     </div>
                 ) : null}
