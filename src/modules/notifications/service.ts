@@ -181,6 +181,7 @@ type ResendSendInput = {
   from?: string;
   replyTo?: string;
   headers?: Record<string, string>;
+  idempotencyKey?: string;
 };
 type ResendSendResult =
   | { ok: true; messageId: string }
@@ -198,6 +199,7 @@ export async function sendViaResend(
       headers: {
         Authorization: `Bearer ${env.RESEND_API_KEY}`,
         "Content-Type": "application/json",
+        ...(input.idempotencyKey ? { "Idempotency-Key": input.idempotencyKey } : {}),
       },
       body: JSON.stringify({
         from: input.from ?? env.RESEND_FROM,

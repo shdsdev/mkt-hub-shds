@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import type { ExternalRequestInboxRow } from "@/modules/signatures";
 import { SignatureSectionNav } from "../signature-section-nav";
-import { advanceExternalRequestGenerationAction, decideExternalRequestLineAction, generateExternalRequestLineAction, readExternalRequestInboxAction } from "./actions";
+import { advanceExternalRequestGenerationAction, decideExternalRequestLineAction, generateExternalRequestLineAction, readExternalRequestInboxAction, retrySignatureDeliveryAction } from "./actions";
 
 const lineStatusLabels: Record<string, string> = {
   pending: "Pendiente",
@@ -31,8 +31,23 @@ const readinessLabels: Record<string, string> = {
   font_asset: "Falta configurar la fuente de la plantilla.",
 };
 
+const deliveryStatusLabels: Record<string, string> = {
+  pending: "Envío pendiente",
+  processing: "Enviando correo",
+  submitted: "Correo enviado",
+  delivered: "Correo entregado",
+  failed: "Envío fallido",
+  held: "Envío en espera",
+  cancelled: "Envío cancelado",
+};
+
 function getLineStatusLabel(status: string) {
   return lineStatusLabels[status] ?? status;
+}
+
+function getDeliveryLabel(row: ExternalRequestInboxRow) {
+  if (row.deliveryMode !== "automatic") return null;
+  return deliveryStatusLabels[row.deliveryStatus ?? ""] ?? "Entrega automática pendiente";
 }
 
 function getProductLabel(product: string) {
@@ -189,6 +204,27 @@ export function RequestInbox({ rows }: { rows: ExternalRequestInboxRow[] }) {
     });
   }
 
+  function retryDelivery(row: ExternalRequestInboxRow) {
+    if (!row.generationJobId) return;
+    setPendingLineId(row.lineId);
+    setFeedback({ kind: "status", message: "Reintentando el envío del correo…" });
+    startTransition(async () => {
+      const result = await retrySignatureDeliveryAction(row.generationJobId!);
+      if (!result.ok) {
+        setFeedback({ kind: "alert", message: result.error });
+      } else if (result.status === "submitted") {
+        setVisibleRows(current => current.map(item => item.lineId === row.lineId ? { ...item, deliveryStatus: "submitted" } : item));
+        setFeedback({ kind: "status", message: "Correo aceptado por el proveedor." });
+      } else if (result.status === "failed") {
+        setVisibleRows(current => current.map(item => item.lineId === row.lineId ? { ...item, deliveryStatus: "failed" } : item));
+        setFeedback({ kind: "alert", message: "No se pudo enviar el correo. Revisa la configuración de entrega." });
+      } else {
+        setFeedback({ kind: "status", message: "No había un envío pendiente por reintentar." });
+      }
+      setPendingLineId(current => current === row.lineId ? undefined : current);
+    });
+  }
+
   async function advanceGeneration(jobId: string, lineId: string) {
     if (activeGenerationsRef.current.has(jobId)) return;
     activeGenerationsRef.current.add(jobId);
@@ -242,13 +278,19 @@ export function RequestInbox({ rows }: { rows: ExternalRequestInboxRow[] }) {
   const archivedGroups = groupRowsByRequest(archivedRows);
 
   function renderLineActions(row: ExternalRequestInboxRow) {
-    return row.lineStatus === "approved" || row.lineStatus === "generating" || row.lineStatus === "generated" || row.lineStatus === "failed"
-      ? <Button type="button" size="sm" variant="default" className="bg-emerald-600 text-white hover:bg-emerald-500 dark:bg-emerald-500 dark:hover:bg-emerald-400" disabled={(pending && pendingLineId === row.lineId) || row.lineStatus !== "approved"} onClick={() => generate(row.lineId)}>{pending && pendingLineId === row.lineId ? "Enviando…" : row.lineStatus === "generating" ? "Procesando…" : row.lineStatus === "generated" ? "Archivo generado" : row.lineStatus === "failed" ? "Generación fallida" : "Generar archivo"}</Button>
-      : <>
-        <Button type="button" size="sm" disabled={pending || !row.readiness.ready} onClick={() => decide(row.lineId, "approve", "La solicitud fue aprobada correctamente.")}>Aprobar</Button>
-        <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => { setDetailRow(undefined); setCorrectionRow(row); }}>Solicitar corrección</Button>
-        <Button type="button" size="sm" variant="destructive" disabled={pending} onClick={() => decide(row.lineId, "reject", "La solicitud fue rechazada.")}>Rechazar</Button>
+    if (row.lineStatus === "approved" || row.lineStatus === "generating" || row.lineStatus === "generated" || row.lineStatus === "failed") {
+      const deliveryLabel = getDeliveryLabel(row);
+      return <>
+        <Button type="button" size="sm" variant="default" className="bg-emerald-600 text-white hover:bg-emerald-500 dark:bg-emerald-500 dark:hover:bg-emerald-400" disabled={(pending && pendingLineId === row.lineId) || row.lineStatus !== "approved"} onClick={() => generate(row.lineId)}>{pending && pendingLineId === row.lineId ? "Enviando…" : row.lineStatus === "generating" ? "Procesando…" : row.lineStatus === "generated" ? "Archivo generado" : row.lineStatus === "failed" ? "Generación fallida" : "Generar archivo"}</Button>
+        {deliveryLabel ? <span className={`rounded-full border px-2 py-1 text-xs ${row.deliveryStatus === "failed" ? "border-destructive/40 bg-destructive/10 text-destructive" : "border-border bg-background/40 text-muted-foreground"}`}>{deliveryLabel}</span> : null}
+        {row.deliveryMode === "automatic" && row.deliveryStatus === "failed" && row.generationJobId ? <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => retryDelivery(row)}>{pending && pendingLineId === row.lineId ? "Reintentando…" : "Reintentar envío"}</Button> : null}
       </>;
+    }
+    return <>
+      <Button type="button" size="sm" disabled={pending || !row.readiness.ready} onClick={() => decide(row.lineId, "approve", "La solicitud fue aprobada correctamente.")}>Aprobar</Button>
+      <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => { setDetailRow(undefined); setCorrectionRow(row); }}>Solicitar corrección</Button>
+      <Button type="button" size="sm" variant="destructive" disabled={pending} onClick={() => decide(row.lineId, "reject", "La solicitud fue rechazada.")}>Rechazar</Button>
+    </>;
   }
 
   return <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 md:p-8">
@@ -317,7 +359,10 @@ export function RequestInbox({ rows }: { rows: ExternalRequestInboxRow[] }) {
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            {group.map(line => <span key={line.lineId} className="rounded-md bg-emerald-500/15 px-2.5 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">{line.companyName} · Archivo generado</span>)}
+            {group.map(line => <span key={line.lineId} className="rounded-md bg-emerald-500/15 px-2.5 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">{line.companyName} · Archivo generado{getDeliveryLabel(line) ? ` · ${getDeliveryLabel(line)}` : ""}</span>)}
+            {group.filter(line => line.deliveryMode === "automatic" && line.deliveryStatus === "failed" && line.generationJobId).map(line => (
+              <Button key={`retry-${line.lineId}`} type="button" size="sm" variant="outline" disabled={pending} onClick={() => retryDelivery(line)}>{pending && pendingLineId === line.lineId ? "Reintentando…" : "Reintentar envío"}</Button>
+            ))}
           </div>
           <p className="ml-auto rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-right text-xs font-medium text-primary">
             Solicitado por: {row.requesterEmail}

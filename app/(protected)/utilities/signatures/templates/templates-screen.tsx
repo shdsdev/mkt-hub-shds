@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { TemplateEditorData, TemplateDraftInput, TemplateProduct, TemplateScene, UploadedSignatureAsset } from "@/modules/signatures";
 import { SignatureSectionNav } from "../signature-section-nav";
-import { getBackgroundSizeAction, previewTemplateAction, publishTemplateAction, saveTemplateDraftAction } from "./actions";
+import { deletePublishedTemplateAction, getBackgroundSizeAction, previewTemplateAction, publishTemplateAction, saveTemplateDraftAction } from "./actions";
 import { AssetUpload } from "./asset-upload";
 import { SceneEditor } from "./scene-editor";
 import { buildEditorPreviewValues, validateTemplateEditorPrerequisites, validateBackgroundSize } from "@/modules/signatures/client";
@@ -34,6 +34,7 @@ export function TemplatesScreen({ initialData }: { initialData: TemplateEditorDa
   const [previewImage, setPreviewImage] = useState<{ src: string; width: number; height: number }>();
   const [message, setMessage] = useState("");
   const [pending, start] = useTransition();
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string>();
   const [uploadedAssets, setUploadedAssets] = useState<UploadedSignatureAsset[]>([]);
   const [deletedAssets, setDeletedAssets] = useState<string[]>([]);
   const assets = [...initialData.assets, ...uploadedAssets.filter(asset => !initialData.assets.some(existing => existing.id === asset.id))]
@@ -188,6 +189,20 @@ export function TemplatesScreen({ initialData }: { initialData: TemplateEditorDa
       setMessage(`Plantilla «${published.name}» publicada. Las generaciones anteriores se conservan.`);
     });
   }
+  function removePublished(templateId: string) {
+    start(async () => {
+      const result = await deletePublishedTemplateAction(templateId);
+      if (!result.ok) {
+        setMessage(result.error);
+        setConfirmDeleteId(undefined);
+        return;
+      }
+      setSavedTemplates(current => current.filter(template => template.id !== templateId));
+      if (selectedTemplateId === templateId) setSelectedTemplateId("");
+      setConfirmDeleteId(undefined);
+      setMessage("Publicación eliminada. Los archivos generados se conservan.");
+    });
+  }
 
   return <div className="flex min-w-0 flex-col gap-6">
     <header><p className="text-sm text-muted-foreground">Utilidades / Generador de firmas</p><h1 className="mt-2 font-heading text-3xl font-semibold">Plantillas</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Edita una escena corporativa y publícala por empresa. Guardar no genera ni envía archivos.</p></header>
@@ -211,17 +226,41 @@ export function TemplatesScreen({ initialData }: { initialData: TemplateEditorDa
         </div>
         <TemplateSizeControls key={`${companyId}-${type}-${selectedTemplateId}-${scene.width}-${scene.height}-${customSize}`} scene={scene} product={type} disabled={pending || selecting} forceCustom={customSize}
           onChange={next => { setScene(next); setCustomSize(false); setPreviewImage(undefined); setMessage(""); }} />
-        <section aria-label="Plantillas guardadas" className="mt-4 grid gap-3 rounded-xl border border-border bg-muted/20 p-4">
+        <div className="mt-4 grid gap-2">
+          <label htmlFor="template-name" className="text-sm font-medium">Nombre de la plantilla (obligatorio)</label>
+          <Input id="template-name" name="templateName" required maxLength={200} value={name} aria-describedby="template-name-help" disabled={pending} onChange={event => setName(event.target.value)} />
+          <p id="template-name-help" className="text-xs text-muted-foreground">Este nombre identificará la publicación. Cambiar el borrador no renombra publicaciones anteriores.</p>
+          <p className="break-words text-sm">Se publicará como: <strong>{name.trim() || "Indica un nombre"}</strong></p>
+        </div>
+        <label className="mt-4 grid gap-2 text-sm font-medium">Fondo de la plantilla
+          <Select value={scene.backgroundAssetId} disabled={pending} onValueChange={value => { if (value) void selectBackground(value); }}>
+            <SelectTrigger aria-label="Fondo de la plantilla"><SelectValue placeholder="Selecciona un fondo">{backgroundAssets.find(asset => asset.id === scene.backgroundAssetId)?.filename ?? "Selecciona un fondo"}</SelectValue></SelectTrigger>
+            <SelectContent>{backgroundAssets.map(asset => <SelectItem key={asset.id} value={asset.id}>{asset.filename}</SelectItem>)}</SelectContent>
+          </Select>
+        </label>
+        <p role="status" className="mt-2 text-sm text-muted-foreground">{backgroundIssue ?? `Fondo verificado: ${scene.width} × ${scene.height} px.`}</p>
+        <section aria-label="Plantillas guardadas" className="mt-6 grid gap-3 rounded-xl border border-border bg-muted/20 p-4">
           <div>
             <h2 className="text-sm font-medium">Plantillas guardadas</h2>
             <p className="text-xs text-muted-foreground">Solo de la empresa y producto seleccionados. El borrador es editable; cada publicación conserva su nombre.</p>
           </div>
           <div className="grid gap-2">
             {visibleTemplates.filter(template => template.status !== "archived").map(template => (
-              <Button key={template.id} type="button" disabled={pending} variant={template.id === selectedTemplateId ? "default" : "outline"} className="h-auto min-h-12 flex-wrap justify-between gap-2 py-3 text-left whitespace-normal" aria-pressed={template.id === selectedTemplateId} onClick={() => selectTemplate(template.id)}>
-                <span className="min-w-0 break-words [overflow-wrap:anywhere]">{template.name} · v{template.version}</span>
-                <span className="shrink-0 text-xs"> · {template.status === "published" ? "Publicada" : "Borrador"}</span>
-              </Button>
+              <div key={template.id} className="flex flex-wrap items-center gap-2">
+                <Button type="button" disabled={pending} variant={template.id === selectedTemplateId ? "default" : "outline"} className="h-auto min-h-12 min-w-0 flex-1 flex-wrap justify-between gap-2 py-3 text-left whitespace-normal" aria-pressed={template.id === selectedTemplateId} onClick={() => selectTemplate(template.id)}>
+                  <span className="min-w-0 break-words [overflow-wrap:anywhere]">{template.name} · v{template.version}</span>
+                  <span className="shrink-0 text-xs"> · {template.status === "published" ? "Publicada" : "Borrador"}</span>
+                </Button>
+                {template.status === "published" ? (
+                  confirmDeleteId === template.id
+                    ? <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs text-muted-foreground">¿Eliminar publicación?</span>
+                      <Button type="button" size="sm" variant="destructive" disabled={pending} onClick={() => removePublished(template.id)}>{pending ? "Eliminando…" : "Confirmar"}</Button>
+                      <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={() => setConfirmDeleteId(undefined)}>Cancelar</Button>
+                    </div>
+                    : <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={() => setConfirmDeleteId(template.id)}>Eliminar</Button>
+                ) : null}
+              </div>
             ))}
             {!visibleTemplates.some(template => template.status !== "archived") ? <p className="text-sm text-muted-foreground">Todavía no hay plantillas guardadas.</p> : null}
           </div>
@@ -236,19 +275,6 @@ export function TemplatesScreen({ initialData }: { initialData: TemplateEditorDa
             </details>
           ) : null}
         </section>
-        <div className="mt-4 grid gap-2">
-          <label htmlFor="template-name" className="text-sm font-medium">Nombre de la plantilla (obligatorio)</label>
-          <Input id="template-name" name="templateName" required maxLength={200} value={name} aria-describedby="template-name-help" disabled={pending} onChange={event => setName(event.target.value)} />
-          <p id="template-name-help" className="text-xs text-muted-foreground">Este nombre identificará la publicación. Cambiar el borrador no renombra publicaciones anteriores.</p>
-          <p className="break-words text-sm">Se publicará como: <strong>{name.trim() || "Indica un nombre"}</strong></p>
-        </div>
-        <label className="mt-4 grid gap-2 text-sm font-medium">Fondo de la plantilla
-          <Select value={scene.backgroundAssetId} disabled={pending} onValueChange={value => { if (value) void selectBackground(value); }}>
-            <SelectTrigger aria-label="Fondo de la plantilla"><SelectValue placeholder="Selecciona un fondo">{backgroundAssets.find(asset => asset.id === scene.backgroundAssetId)?.filename ?? "Selecciona un fondo"}</SelectValue></SelectTrigger>
-            <SelectContent>{backgroundAssets.map(asset => <SelectItem key={asset.id} value={asset.id}>{asset.filename}</SelectItem>)}</SelectContent>
-          </Select>
-        </label>
-        <p role="status" className="mt-2 text-sm text-muted-foreground">{backgroundIssue ?? `Fondo verificado: ${scene.width} × ${scene.height} px.`}</p>
       </div>
        <aside className="rounded-2xl border border-border bg-card p-5 md:p-7"><h2 className="text-lg font-semibold">Campo seleccionado</h2><div className="mt-4 flex flex-wrap gap-2">{scene.fields.map(entry => <Button key={entry.id} type="button" variant={entry.id === selectedFieldId ? "default" : "outline"} onClick={() => setSelectedFieldId(entry.id)}>{fields.find(item => item.key === entry.key)?.label ?? entry.key}</Button>)}</div>{field ? <div className="mt-4 grid gap-4"><Select value={field.key} onValueChange={value => updateField({ key: value as typeof field.key })}><SelectTrigger aria-label="Campo"><SelectValue /></SelectTrigger><SelectContent>{fields.filter(item => item.key === field.key || !scene.fields.some(entry => entry.key === item.key)).map(item => <SelectItem key={item.key} value={item.key}>{item.label}</SelectItem>)}</SelectContent></Select><div className="grid grid-cols-2 gap-3">{(["width", "height", "fontSize"] as const).map(key => <label key={key} className="grid gap-1 text-sm"> {key}<Input type="number" min={0} value={field[key]} onChange={event => updateField({ [key]: Number(event.target.value) })} /></label>)}</div><label className="grid gap-1 text-sm">Fuente<Select value={field.fontAssetId} onValueChange={value => value && updateField({ fontAssetId: value })}><SelectTrigger aria-label="Fuente"><SelectValue placeholder="Selecciona una fuente" /></SelectTrigger><SelectContent>{fontAssets.map(asset => <SelectItem key={asset.id} value={asset.id}>{asset.filename}</SelectItem>)}</SelectContent></Select></label></div> : <p className="mt-3 text-sm text-muted-foreground">Agrega un campo para editarlo.</p>}<div className="mt-6 flex flex-wrap gap-2"><Button type="button" disabled={pending} onClick={save}>Guardar borrador</Button><Button type="button" variant="outline" disabled={pending} onClick={preview}>Previsualizar</Button><Button type="button" variant="outline" disabled={pending} onClick={publish}>Publicar</Button></div><p className="mt-4 text-xs text-muted-foreground">La carga productiva de nuevas fuentes queda pendiente de aislamiento del proceso de renderizado.</p></aside>
     </section>

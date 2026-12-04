@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import postgres from "postgres";
 import { describe, expect, it } from "vitest";
-import { getTemplateEditorData, publishTemplate, saveTemplateDraft } from "./templates";
+import { deletePublishedTemplateVersion, getTemplateEditorData, publishTemplate, saveTemplateDraft } from "./templates";
 
 const url = process.env.SIGNATURES_TEST_DATABASE_URL;
 
@@ -65,6 +65,22 @@ describe.skipIf(!url)("Task 4 actual Postgres template persistence", () => {
       const [row] = await check`select count(*)::int as count from signature_template_versions where organization_id = ${scope.organizationId} and status = 'published'`;
       await check.end();
       expect(row.count).toBe(1);
+    });
+  });
+
+  it("retires a published version and allows publishing the retained draft again", async () => {
+    await fixture(async (scope, ids) => {
+      const input = { companyId: ids.companyId, type: "signature" as const, name: "Firma", scene: scene(ids.backgroundId, ids.fontId) };
+      const draft = await saveTemplateDraft(scope, input);
+      const published = await publishTemplate(scope, draft.id);
+      await deletePublishedTemplateVersion(scope, published.id);
+      let data = await getTemplateEditorData(scope);
+      expect(data.templates?.some(template => template.id === published.id)).toBe(false);
+      expect(data.templates?.find(template => template.id === draft.id)?.status).toBe("draft");
+      const next = await publishTemplate(scope, draft.id);
+      data = await getTemplateEditorData(scope);
+      expect(data.templates?.find(template => template.id === next.id)?.status).toBe("published");
+      await expect(deletePublishedTemplateVersion(scope, draft.id)).rejects.toThrow("Solo se pueden eliminar publicaciones");
     });
   });
 

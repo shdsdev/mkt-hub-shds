@@ -8,7 +8,7 @@ export function buildNamedTemplateDefinition(scene: TemplateScene, name: string)
 
 export function readTemplateVersionName(
   definition: Record<string, unknown>,
-  status: "draft" | "published" | "archived",
+  status: "draft" | "published" | "archived" | "deleted",
   draftName: string,
 ): string {
   const name = definition.templateName;

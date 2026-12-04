@@ -31,6 +31,6 @@ describe("signature settings", () => {
     await expect(service.updateSettings({ organizationId: orgA }, { defaultDeliveryMode: "manual", defaultChannel: "email", maxBatchSize: 0 }))
       .rejects.toThrow("El lote máximo debe estar entre 1 y 10000.");
     await expect(service.updateSettings({ organizationId: orgA }, { defaultDeliveryMode: "automatic", defaultChannel: "whatsapp", maxBatchSize: 10 }))
-      .rejects.toThrow("La entrega automática local solo admite email.");
+      .rejects.toThrow("La entrega automática solo admite email.");
   });
 });

@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   generateExternalRequestLineAction: vi.fn(),
   advanceExternalRequestGenerationAction: vi.fn(),
   readExternalRequestInboxAction: vi.fn(),
+  retrySignatureDeliveryAction: vi.fn(),
   realtimeCallback: undefined as ((payload: unknown) => void) | undefined,
   subscribe: vi.fn(),
   routerRefresh: vi.fn(),
@@ -60,6 +61,8 @@ const row: ExternalRequestInboxRow = {
   position: "Directora",
   products: ["signature"] as ("signature" | "profile")[],
   lineStatus: "pending",
+  deliveryMode: null,
+  deliveryStatus: null,
   phone: "5551234567",
   extension: "42",
   submittedSnapshot: {
@@ -267,6 +270,24 @@ describe("request inbox", () => {
     expect(mocks.advanceExternalRequestGenerationAction).toHaveBeenCalledWith("job-1");
     expect(host?.querySelector('[role="status"]')?.textContent).toContain("Archivo generado");
     expect(host?.textContent).toContain("Archivo generado");
+  });
+
+  it("shows a delivery failure and retries the email without regenerating files", async () => {
+    mocks.retrySignatureDeliveryAction.mockResolvedValue({ ok: true, status: "submitted" });
+    await renderInbox([{
+      ...row,
+      lineStatus: "generated",
+      generationJobId: "job-1",
+      deliveryMode: "automatic",
+      deliveryStatus: "failed",
+    }]);
+
+    expect(host?.textContent).toContain("Envío fallido");
+    const retry = [...host!.querySelectorAll("button")].find(button => button.textContent === "Reintentar envío");
+    await act(async () => retry?.click());
+
+    expect(mocks.retrySignatureDeliveryAction).toHaveBeenCalledWith("job-1");
+    expect(host?.textContent).toContain("Correo aceptado por el proveedor.");
   });
 
   it("keeps the signature navigation visible with requests active", async () => {

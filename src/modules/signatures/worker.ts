@@ -90,5 +90,17 @@ export async function processNextSignatureItem(target?: { scope: AdminScope; job
       eq(signatureExternalRequestLines.organizationId, job.organizationId),
       eq(signatureExternalRequestLines.generationJobId, job.id),
     ));
+    if (!active && !failed) {
+      const { deliverCompletedSignatureJob } = await import("./signature-delivery");
+      await deliverCompletedSignatureJob(
+        { organizationId: job.organizationId, userId: job.createdBy },
+        job.id,
+      ).catch(error => {
+        console.error("[signatures] Automatic delivery failed.", {
+          jobId: job.id,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      });
+    }
   }
 }

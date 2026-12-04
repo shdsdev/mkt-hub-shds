@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { TemplatesScreen } from "./templates-screen";
-import { getBackgroundSizeAction, previewTemplateAction, publishTemplateAction, saveTemplateDraftAction } from "./actions";
+import { deletePublishedTemplateAction, getBackgroundSizeAction, previewTemplateAction, publishTemplateAction, saveTemplateDraftAction } from "./actions";
 import type { TemplateEditorData } from "@/modules/signatures";
 import { uploadSignatureAssetAction } from "./asset-actions";
 
@@ -13,6 +13,7 @@ vi.mock("./actions", async () => ({
   saveTemplateDraftAction: vi.fn(),
   previewTemplateAction: vi.fn(),
   publishTemplateAction: vi.fn(),
+  deletePublishedTemplateAction: vi.fn(),
   getBackgroundSizeAction: vi.fn(),
 }));
 vi.mock("./asset-actions", () => ({ uploadSignatureAssetAction: vi.fn(), deleteSignatureAssetAction: vi.fn() }));
@@ -225,6 +226,42 @@ describe("template editor", () => {
     expect(list?.textContent).toContain("Firma noviembre");
     expect(list?.querySelector('[aria-pressed="true"]')?.textContent).toContain("Firma navideña");
     expect(host.textContent).toContain('Se publicará como');
+  });
+
+  it("deletes a published template after confirmation and keeps the draft editable", async () => {
+    const scene = {
+      width: 400, height: 100, backgroundAssetId: "22222222-2222-4222-8222-222222222222",
+      fields: [],
+    };
+    vi.mocked(deletePublishedTemplateAction).mockResolvedValue({ ok: true, data: null });
+    host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    await act(async () => root?.render(<TemplatesScreen initialData={{
+      companies: [{ id: "33333333-3333-4333-8333-333333333333", code: "SHADES", name: "Shades", active: true }],
+      collaborators: [],
+      assets: [{ id: scene.backgroundAssetId, kind: "background", filename: "fondo.png", mime: "image/png" }],
+      templates: [{
+        id: "88888888-8888-4888-8888-888888888888",
+        companyId: "33333333-3333-4333-8333-333333333333",
+        type: "signature",
+        name: "Firma publicada",
+        version: 3,
+        status: "published",
+        scene,
+      }],
+    }} />));
+
+    const remove = [...host.querySelectorAll("button")].find(button => button.textContent === "Eliminar");
+    await act(async () => remove?.click());
+    expect(host.textContent).toContain("¿Eliminar publicación?");
+    const confirm = [...host.querySelectorAll("button")].find(button => button.textContent === "Confirmar");
+    await act(async () => confirm?.click());
+
+    expect(deletePublishedTemplateAction).toHaveBeenCalledWith("88888888-8888-4888-8888-888888888888");
+    expect(host.querySelector('[aria-label="Plantillas guardadas"]')?.textContent).not.toContain("Firma publicada");
+    expect(host.textContent).toContain("Publicación eliminada. Los archivos generados se conservan.");
+    expect(host.textContent).toContain("Guardar borrador");
   });
 });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,8 @@ import { CompanyColorEditor } from "./company-color-editor";
 import {
   createCatalogSettingsAction,
   createCompanySettingsAction,
+  deleteCatalogSettingsAction,
+  deleteCompanySettingsAction,
   type DirectoryActionState,
   updateSignatureSettingsAction,
   updateExternalRequestSettingsAction,
@@ -32,6 +34,44 @@ type SettingsData = {
   companies: Company[];
   catalogs: CatalogEntry[];
 };
+
+function DeleteDirectoryButton({ label, onDelete, onDeleted }: {
+  label: string;
+  onDelete: () => Promise<SignatureSettingsActionState>;
+  onDeleted: () => void;
+}) {
+  const [pending, startTransition] = useTransition();
+  const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState<string>();
+
+  function remove() {
+    startTransition(async () => {
+      const result = await onDelete();
+      if (!result.ok) {
+        setError(result.error ?? "No se pudo eliminar.");
+        setConfirming(false);
+        return;
+      }
+      setError(undefined);
+      setConfirming(false);
+      onDeleted();
+    });
+  }
+
+  if (!confirming) {
+    return <div className="grid gap-1">
+      <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={() => setConfirming(true)}>{pending ? "Eliminando…" : "Eliminar"}</Button>
+      {error ? <p role="alert" className="max-w-64 text-xs text-destructive">{error}</p> : null}
+    </div>;
+  }
+
+  return <div className="flex flex-wrap items-center justify-end gap-2">
+    <span className="text-xs text-muted-foreground">¿Eliminar {label}?</span>
+    <Button type="button" size="sm" variant="destructive" disabled={pending} onClick={remove}>{pending ? "Eliminando…" : "Confirmar"}</Button>
+    <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={() => setConfirming(false)}>Cancelar</Button>
+    {error ? <p role="alert" className="w-full text-xs text-destructive">{error}</p> : null}
+  </div>;
+}
 
 export function SettingsScreen({ data }: { data: SettingsData }) {
   const [state, action, pending] = useActionState(updateSignatureSettingsAction, initialState);
@@ -122,7 +162,14 @@ export function SettingsScreen({ data }: { data: SettingsData }) {
               <li key={company.id} className="min-w-0 p-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex min-w-0 flex-wrap items-center gap-2"><CompanyBadge company={company} /><span className="break-all text-muted-foreground">{company.code}</span></div>
-                  <span className="text-muted-foreground">{company.active ? "Activa" : "Inactiva"}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-muted-foreground">{company.active ? "Activa" : "Inactiva"}</span>
+                    <DeleteDirectoryButton
+                      label={`la empresa ${company.name}`}
+                      onDelete={() => deleteCompanySettingsAction(company.id)}
+                      onDeleted={() => setCompanies(current => current.filter(entry => entry.id !== company.id))}
+                    />
+                  </div>
                 </div>
                 <details className="mt-2">
                   <summary className="cursor-pointer text-xs text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring">Cambiar color</summary>
@@ -156,7 +203,16 @@ export function SettingsScreen({ data }: { data: SettingsData }) {
                   <span aria-hidden="true" className="text-muted-foreground transition-transform group-open:rotate-180">⌄</span>
                 </summary>
                 <ul className="divide-y divide-border border-t border-border">
-                  {catalogs.filter(catalog => catalog.kind === kind).map(catalog => <li key={catalog.id} className="p-3 text-sm">{catalog.name}</li>)}
+                  {catalogs.filter(catalog => catalog.kind === kind).map(catalog => (
+                    <li key={catalog.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
+                      <span className="min-w-0 break-words">{catalog.name}</span>
+                      <DeleteDirectoryButton
+                        label={`«${catalog.name}»`}
+                        onDelete={() => deleteCatalogSettingsAction(kind, catalog.id)}
+                        onDeleted={() => setCatalogs(current => current.filter(entry => entry.id !== catalog.id))}
+                      />
+                    </li>
+                  ))}
                 </ul>
               </details>
             ))}
@@ -168,13 +224,13 @@ export function SettingsScreen({ data }: { data: SettingsData }) {
         <h2 className="text-lg font-semibold">Valores predeterminados</h2>
         <form action={action} className="mt-5 grid max-w-xl gap-5">
           <label className="grid gap-2 text-sm font-medium">Modo de entrega
-            <Select name="defaultDeliveryMode" value={defaults.deliveryMode} disabled={pending} onValueChange={value => { if (value === "manual" || value === "automatic") setDefaults(current => ({ ...current, deliveryMode: value })); }}><SelectTrigger aria-label="Modo de entrega"><SelectValue>{defaults.deliveryMode === "manual" ? "Manual" : "Automática local"}</SelectValue></SelectTrigger><SelectContent><SelectItem value="manual">Manual</SelectItem><SelectItem value="automatic">Automática local</SelectItem></SelectContent></Select>
+            <Select name="defaultDeliveryMode" value={defaults.deliveryMode} disabled={pending} onValueChange={value => { if (value === "manual" || value === "automatic") setDefaults(current => ({ ...current, deliveryMode: value })); }}><SelectTrigger aria-label="Modo de entrega"><SelectValue>{defaults.deliveryMode === "manual" ? "Manual" : "Automática por correo"}</SelectValue></SelectTrigger><SelectContent><SelectItem value="manual">Manual</SelectItem><SelectItem value="automatic">Automática por correo</SelectItem></SelectContent></Select>
           </label>
           <label className="grid gap-2 text-sm font-medium">Canal predeterminado
             <Select name="defaultChannel" value={defaults.channel} disabled={pending} onValueChange={value => { if (value === "email" || value === "whatsapp") setDefaults(current => ({ ...current, channel: value })); }}><SelectTrigger aria-label="Canal predeterminado"><SelectValue>{defaults.channel === "email" ? "Email" : "WhatsApp"}</SelectValue></SelectTrigger><SelectContent><SelectItem value="email">Email</SelectItem><SelectItem value="whatsapp">WhatsApp</SelectItem></SelectContent></Select>
           </label>
           <label className="grid max-w-xs gap-2 text-sm font-medium">Límite máximo por lote<input name="maxBatchSize" type="number" min={1} max={10000} value={defaults.maxBatchSize} disabled={pending} onChange={event => setDefaults(current => ({ ...current, maxBatchSize: event.target.value }))} className="h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" /></label>
-          <p className="text-sm text-muted-foreground">La entrega automática sigue simulada en local; el modo manual es el predeterminado y no envía archivos por sí solo.</p>
+          <p className="text-sm text-muted-foreground">La entrega automática envía un correo con los archivos generados; el modo manual no envía archivos por sí solo.</p>
           <Button type="submit" className="self-start" disabled={pending}>{pending ? "Guardando…" : "Guardar configuración"}</Button>
           {state.ok ? <p role="status" className="text-sm text-muted-foreground">Configuración guardada.</p> : null}
           {state.error ? <p role="alert" className="text-sm text-destructive">{state.error}</p> : null}

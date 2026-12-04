@@ -48,6 +48,16 @@ export function createDatabaseCollaboratorRepository(db: typeof database): Colla
             .where(and(eq(companies.organizationId, organizationId), eq(companies.id, company.id)));
         }
       }
+      for (const removed of before.companies) {
+        if (!state.companies.some(company => company.id === removed.id)) {
+          await tx.delete(companies).where(and(eq(companies.organizationId, organizationId), eq(companies.id, removed.id)));
+        }
+      }
+      for (const removed of before.catalogs) {
+        if (!state.catalogs.some(catalog => catalog.id === removed.id)) {
+          await tx.delete(catalogs).where(and(eq(catalogs.organizationId, organizationId), eq(catalogs.id, removed.id)));
+        }
+      }
       for (const person of state.collaborators) {
         const previous = before.collaborators.find(c => c.id === person.id);
         if (previous && person.revision === previous.revision) continue;

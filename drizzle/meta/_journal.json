@@ -680,6 +680,13 @@
       "when": 1796256000000,
       "tag": "0095_browser_push_subscriptions",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1796257000000,
+      "tag": "0096_add_deleted_template_status",
+      "breakpoints": true
     }
   ]
 }

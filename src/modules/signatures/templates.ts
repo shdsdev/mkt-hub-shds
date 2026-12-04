@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, ne } from "drizzle-orm";
 import type { db as database } from "@/db/client";
 import type { AdminScope } from "./asset-types";
 import { validateScene } from "./scene";
@@ -62,10 +62,14 @@ export type TemplateEditorData = {
     type: TemplateProduct;
     name: string;
     version: number;
-    status: "draft" | "published" | "archived";
+    status: "draft" | "published" | "archived" | "deleted";
     scene: TemplateScene;
   }>;
 };
+
+export function canDeleteTemplateVersion(status: string): boolean {
+  return status === "published";
+}
 
 const uuidLike = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 type TemplateExecutor = Pick<typeof database, "select">;
@@ -181,6 +185,7 @@ export async function getTemplateEditorData(scope: AdminScope): Promise<Template
     })),
     assets: assets.filter(asset => asset.kind === "background" || asset.kind === "font") as TemplateEditorData["assets"],
     templates: templates.filter(template => {
+      if (template.status === "deleted") return false;
       if (template.status !== "draft") return true;
       const latestDraft = templates.find(candidate => candidate.templateId === template.templateId && candidate.status === "draft");
       return latestDraft?.id === template.id;
@@ -219,6 +224,14 @@ export async function saveTemplateDraft(scope: AdminScope, input: TemplateDraftI
   const { db } = await import("@/db/client");
   const { signatureTemplateVersions, signatureTemplates } = await import("./db");
   return db.transaction(async tx => {
+    async function removeOlderDrafts(templateId: string, keepId: string) {
+      await tx.delete(signatureTemplateVersions).where(and(
+        eq(signatureTemplateVersions.organizationId, scope.organizationId),
+        eq(signatureTemplateVersions.templateId, templateId),
+        eq(signatureTemplateVersions.status, "draft"),
+        ne(signatureTemplateVersions.id, keepId),
+      ));
+    }
     let [template] = await tx.select().from(signatureTemplates).where(and(
       eq(signatureTemplates.organizationId, scope.organizationId),
       eq(signatureTemplates.companyId, input.companyId),
@@ -257,6 +270,7 @@ export async function saveTemplateDraft(scope: AdminScope, input: TemplateDraftI
         eq(signatureTemplateVersions.organizationId, scope.organizationId),
       )).returning();
       if (!version) throw new Error("No se pudo actualizar el borrador.");
+      await removeOlderDrafts(template.id, version.id);
       return {
         id: version.id,
         version: version.version,
@@ -285,6 +299,7 @@ export async function saveTemplateDraft(scope: AdminScope, input: TemplateDraftI
       createdBy: scope.userId,
     }).returning();
     if (!version) throw new Error("No se pudo guardar el borrador.");
+    await removeOlderDrafts(template.id, version.id);
     return {
       id: version.id,
       version: version.version,
@@ -374,4 +389,24 @@ export async function publishTemplate(scope: AdminScope, draftId: string): Promi
       createdAt: version.createdAt,
     };
   });
+}
+
+export async function deletePublishedTemplateVersion(scope: AdminScope, versionId: string): Promise<void> {
+  const { db } = await import("@/db/client");
+  const { signatureTemplateVersions } = await import("./db");
+  const [version] = await db.select({
+    id: signatureTemplateVersions.id,
+    status: signatureTemplateVersions.status,
+  }).from(signatureTemplateVersions).where(and(
+    eq(signatureTemplateVersions.organizationId, scope.organizationId),
+    eq(signatureTemplateVersions.id, versionId),
+  )).limit(1);
+  if (!version) throw new Error("La publicación no está disponible.");
+  if (!canDeleteTemplateVersion(version.status)) throw new Error("Solo se pueden eliminar publicaciones.");
+  const [retired] = await db.update(signatureTemplateVersions).set({ status: "deleted" }).where(and(
+    eq(signatureTemplateVersions.organizationId, scope.organizationId),
+    eq(signatureTemplateVersions.id, versionId),
+    eq(signatureTemplateVersions.status, "published"),
+  )).returning({ id: signatureTemplateVersions.id });
+  if (!retired) throw new Error("La publicación no está disponible.");
 }

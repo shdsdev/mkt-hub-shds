@@ -18,7 +18,7 @@ const settingsSchema = z.object({
   maxBatchSize: z.number().int().refine(value => value >= 1 && value <= 10000, "El lote máximo debe estar entre 1 y 10000."),
 }).superRefine((value, context) => {
   if (value.defaultDeliveryMode === "automatic" && value.defaultChannel !== "email") {
-    context.addIssue({ code: "custom", path: ["defaultChannel"], message: "La entrega automática local solo admite email." });
+    context.addIssue({ code: "custom", path: ["defaultChannel"], message: "La entrega automática solo admite email." });
   }
 });
 

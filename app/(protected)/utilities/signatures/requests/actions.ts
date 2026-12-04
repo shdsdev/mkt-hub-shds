@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { advanceGenerationProgress, decideExternalRequestLine, generateExternalRequestLine, getExternalRequestInbox, requireSignatureAdmin } from "@/modules/signatures";
+import { advanceGenerationProgress, decideExternalRequestLine, deliverCompletedSignatureJob, generateExternalRequestLine, getExternalRequestInbox, requireSignatureAdmin } from "@/modules/signatures";
 
 export async function readExternalRequestInboxAction() {
   try {
@@ -32,6 +32,16 @@ export async function generateExternalRequestLineAction(lineId: string) {
     return { ok: true as const, jobId: result.jobId };
   } catch (error) {
     return { ok: false as const, error: error instanceof Error ? error.message : "No se pudo iniciar la generación." };
+  }
+}
+
+export async function retrySignatureDeliveryAction(jobId: string) {
+  try {
+    const result = await deliverCompletedSignatureJob(await requireSignatureAdmin(), jobId);
+    revalidatePath("/utilities/signatures/requests");
+    return { ok: true as const, status: result.status };
+  } catch (error) {
+    return { ok: false as const, error: error instanceof Error ? error.message : "No se pudo reintentar el envío." };
   }
 }
 

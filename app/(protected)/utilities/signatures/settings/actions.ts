@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import {
   createCatalog,
   createCompany,
+  deleteCatalog,
+  deleteCompany,
   getCollaboratorData,
   getSignatureSettings,
   getExternalRequestSettings,
@@ -125,6 +127,35 @@ export async function createCompanySettingsAction(
     return { ok: true, company: data };
   } catch (error) {
     return { error: error instanceof SignatureError || error instanceof Error ? error.message : "No se pudo guardar la empresa." };
+  }
+}
+
+export async function deleteCompanySettingsAction(companyId: string): Promise<SignatureSettingsActionState> {
+  try {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(companyId)) {
+      throw new SignatureError(400, "La empresa no es válida.");
+    }
+    await deleteCompany(await requireSignatureAdmin(), companyId);
+    revalidatePath("/utilities/signatures/settings");
+    revalidatePath("/utilities/signatures/collaborators");
+    return { ok: true };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "No se pudo eliminar la empresa." };
+  }
+}
+
+export async function deleteCatalogSettingsAction(kind: string, id: string): Promise<SignatureSettingsActionState> {
+  try {
+    if (!["position", "department"].includes(kind)) throw new SignatureError(400, "Catálogo no válido.");
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+      throw new SignatureError(400, "El valor del catálogo no es válido.");
+    }
+    await deleteCatalog(await requireSignatureAdmin(), kind as CatalogKind, id);
+    revalidatePath("/utilities/signatures/settings");
+    revalidatePath("/utilities/signatures/collaborators");
+    return { ok: true };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "No se pudo eliminar el valor del catálogo." };
   }
 }
 

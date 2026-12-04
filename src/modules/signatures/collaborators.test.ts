@@ -54,6 +54,28 @@ describe("collaborator writes", () => {
     const person = await service.createCollaborator(scope, input({ fullName: "  javier   enriquez " }));
     expect(person.fullName).toBe("Javier Enriquez");
   });
+  it("deletes an unused catalog value and blocks one used by a collaborator", async () => {
+    const { service } = harness();
+    const position = await service.createCatalog(scope, "position", "Directora");
+    const person = await service.createCollaborator(scope, input({ positionId: position.id }));
+    await expect(service.deleteCatalog(scope, "position", position.id)).rejects.toThrow("1 colaborador");
+    await service.updateCollaborator(scope, person.id, input({ positionId: null, expectedRevision: 1 }));
+    await service.deleteCatalog(scope, "position", position.id);
+    await expect(service.deleteCatalog(scope, "position", position.id)).rejects.toThrow("no está disponible");
+  });
+
+  it("blocks catalog deletion when company profiles or requests still use it", async () => {
+    const { repository } = harness();
+    const service = createCollaboratorService(repository, async () => scope, {
+      async companyUsage() { return { templates: 0, jobs: 0, requests: 0, profiles: 0 }; },
+      async catalogUsage() { return { profiles: 1, requests: 2 }; },
+    });
+    const department = await service.createCatalog(scope, "department", "Ventas");
+    await expect(service.deleteCatalog(scope, "department", department.id)).rejects.toThrow(
+      "No se puede eliminar: el valor está en uso por 1 perfil de empresa, 2 solicitudes.",
+    );
+  });
+
   it("reauthorizes every read/write and rejects forged org or actor", async () => {
     const { service, repository } = harness();
     await expect(service.getData({ ...scope, organizationId: "foreign" })).rejects.toThrow(/permiso/);

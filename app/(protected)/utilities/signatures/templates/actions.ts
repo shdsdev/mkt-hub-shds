@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getTemplateEditorData, previewTemplate, publishTemplate, requireSignatureAdmin, saveTemplateDraft, SignatureError, readBackgroundSize, validateBackgroundSize, validateScene } from "@/modules/signatures";
+import { deletePublishedTemplateVersion, getTemplateEditorData, previewTemplate, publishTemplate, requireSignatureAdmin, saveTemplateDraft, SignatureError, readBackgroundSize, validateBackgroundSize, validateScene } from "@/modules/signatures";
 import type { TemplateDraftInput } from "@/modules/signatures";
 
 type Result<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -42,6 +42,15 @@ export async function previewTemplateAction(draftId: string, collaboratorId: str
     const result = await previewTemplate(await requireSignatureAdmin(), draftId, collaboratorId);
     if (!result.ok) throw new Error(result.issues.map(issue => issue.message).join(" "));
     return { png: result.png.toString("base64"), width: result.width, height: result.height };
+  });
+}
+
+export async function deletePublishedTemplateAction(versionId: string): Promise<Result<null>> {
+  return safe(async () => {
+    if (!uuid.test(versionId)) throw new Error("La publicación no es válida.");
+    await deletePublishedTemplateVersion(await requireSignatureAdmin(), versionId);
+    revalidatePath("/utilities/signatures/templates");
+    return null;
   });
 }
 

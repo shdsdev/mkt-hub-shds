@@ -32,6 +32,8 @@ export type ExternalRequestInboxRow = {
   position: string;
   products: ("signature" | "profile")[];
   lineStatus: string;
+  deliveryMode: "manual" | "automatic" | null;
+  deliveryStatus: string | null;
   submittedSnapshot: Record<string, unknown>;
   readiness: ExternalRequestLineReadiness;
 };
@@ -370,7 +372,7 @@ export async function readExternalTrackingByToken(trackingToken: string) {
 export async function getExternalRequestInbox(scope: AdminScope): Promise<ExternalRequestInboxRow[]> {
   const { db } = await import("@/db/client");
   const { and, asc, eq, ne } = await import("drizzle-orm");
-  const { signatureCompanies, signatureExternalRequestLines, signatureExternalRequestPeople, signatureExternalRequests } = await import("./db");
+  const { signatureCompanies, signatureExternalRequestLines, signatureExternalRequestPeople, signatureExternalRequests, signatureJobs } = await import("./db");
   const rows = await db.select({
     requestId: signatureExternalRequests.id,
     requestStatus: signatureExternalRequests.status,
@@ -386,10 +388,16 @@ export async function getExternalRequestInbox(scope: AdminScope): Promise<Extern
     submittedSnapshot: signatureExternalRequestLines.submittedSnapshot,
     products: signatureExternalRequestLines.productFlags,
     lineStatus: signatureExternalRequestLines.status,
+    deliveryMode: signatureJobs.deliveryMode,
+    deliveryStatus: signatureJobs.deliveryStatus,
   }).from(signatureExternalRequests)
     .innerJoin(signatureExternalRequestLines, and(eq(signatureExternalRequestLines.requestId, signatureExternalRequests.id), eq(signatureExternalRequestLines.organizationId, scope.organizationId)))
     .innerJoin(signatureExternalRequestPeople, eq(signatureExternalRequestPeople.id, signatureExternalRequestLines.personId))
     .innerJoin(signatureCompanies, eq(signatureCompanies.id, signatureExternalRequestLines.companyId))
+    .leftJoin(signatureJobs, and(
+      eq(signatureJobs.id, signatureExternalRequestLines.generationJobId),
+      eq(signatureJobs.organizationId, scope.organizationId),
+    ))
     .where(and(
       eq(signatureExternalRequestLines.organizationId, scope.organizationId),
       ne(signatureExternalRequests.status, "pending_confirmation"),
@@ -502,15 +510,22 @@ export async function generateExternalRequestLine(scope: AdminScope, lineId: str
   if (!line || line.status !== "approved" || !line.collaboratorId) throw new Error("Solo se pueden generar líneas aprobadas.");
   const products = line.productFlags as ("signature" | "profile")[];
   const { enqueueGeneration, previewGeneration } = await import("./generation");
+  const { getSignatureSettings } = await import("./settings");
+  const settings = await getSignatureSettings(scope);
+  const deliveryMode = settings.defaultDeliveryMode;
+  const channel = settings.defaultChannel;
+  const confirmation = {
+    deliveryMode,
+    channel,
+    acknowledgedAutomaticEmail: deliveryMode === "automatic",
+  };
   const preview = await previewGeneration(scope, {
     companyId: line.companyId,
     collaboratorIds: [line.collaboratorId],
     products,
-    deliveryMode: "manual",
-    channel: "email",
-    acknowledgedAutomaticEmail: false,
+    ...confirmation,
   });
-  const result = await enqueueGeneration(scope, preview, { deliveryMode: "manual", channel: "email", acknowledgedAutomaticEmail: false });
+  const result = await enqueueGeneration(scope, preview, confirmation);
   await db.update(signatureExternalRequestLines).set({ status: "generating", generationJobId: result.jobId, updatedAt: new Date() }).where(eq(signatureExternalRequestLines.id, line.id));
   return result;
 }

@@ -2,11 +2,16 @@ import { randomUUID } from "node:crypto";
 import type { AdminScope } from "./asset-types";
 import type { CatalogKind, Collaborator, CollaboratorInput, CollaboratorRepository, CollaboratorState } from "./collaborator-types";
 import type { ClientCollaboratorGenerationHistory } from "./client";
+import type { SignatureDeletionReferences } from "./deletion-references";
 import { SignatureError } from "./errors";
 import { composeFullName, normalizePersonName } from "./name-normalization";
 
 export function fail(message: string): never { throw new SignatureError(400, message); }
 export const normalize = (value: string) => value.trim().toLowerCase();
+
+function plural(count: number, singular: string, pluralForm: string) {
+  return `${count} ${count === 1 ? singular : pluralForm}`;
+}
 
 export function writeCollaborator(state: CollaboratorState, input: CollaboratorInput, id?: string, mergeLinks = false): Collaborator {
   const existing = id ? state.collaborators.find(c => c.id === id) : undefined;
@@ -69,7 +74,11 @@ export function ensureCatalog(state: CollaboratorState, kind: CatalogKind, name:
   state.catalogs.push(entry); return entry;
 }
 
-export function createCollaboratorService(repository: CollaboratorRepository, authorize: () => Promise<AdminScope>) {
+export function createCollaboratorService(
+  repository: CollaboratorRepository,
+  authorize: () => Promise<AdminScope>,
+  references?: SignatureDeletionReferences,
+) {
   async function run<T>(scope: AdminScope, work: (state: CollaboratorState) => T | Promise<T>) {
     const current = await authorize();
     if (current.organizationId !== scope.organizationId || current.userId !== scope.userId) throw new SignatureError(403, "No tienes permiso para esta organización.");
@@ -81,6 +90,23 @@ export function createCollaboratorService(repository: CollaboratorRepository, au
     createCollaborator: (scope: AdminScope, input: CollaboratorInput) => run(scope, s => writeCollaborator(s, input)),
     updateCollaborator: (scope: AdminScope, id: string, input: CollaboratorInput) => run(scope, s => writeCollaborator(s, input, id)),
     createCatalog: (scope: AdminScope, kind: CatalogKind, name: string) => run(scope, s => ensureCatalog(s, kind, name)),
+    deleteCatalog: (scope: AdminScope, kind: CatalogKind, id: string) => run(scope, async s => {
+      const entry = s.catalogs.find(catalog => catalog.id === id && catalog.kind === kind);
+      if (!entry) throw new SignatureError(404, "El valor del catálogo no está disponible.");
+      const collaboratorCount = s.collaborators.filter(person =>
+        kind === "position" ? person.positionId === id : person.departmentId === id,
+      ).length;
+      const usage = await references?.catalogUsage(scope.organizationId, kind, id) ?? { profiles: 0, requests: 0 };
+      const blockers = [
+        collaboratorCount ? plural(collaboratorCount, "colaborador", "colaboradores") : null,
+        usage.profiles ? plural(usage.profiles, "perfil de empresa", "perfiles de empresa") : null,
+        usage.requests ? plural(usage.requests, "solicitud", "solicitudes") : null,
+      ].filter(Boolean);
+      if (blockers.length > 0) {
+        throw new SignatureError(400, `No se puede eliminar: el valor está en uso por ${blockers.join(", ")}.`);
+      }
+      s.catalogs = s.catalogs.filter(catalog => catalog.id !== id);
+    }),
     setCompanyActivity: (scope: AdminScope, id: string, companyId: string, active: boolean) => run(scope, s => {
       const c = s.collaborators.find(c => c.id === id);
       if (!c || !c.companies.some(l => l.companyId === companyId)) fail("Asociación no encontrada.");
@@ -90,14 +116,19 @@ export function createCollaboratorService(repository: CollaboratorRepository, au
 }
 
 async function service() {
-  const [{ collaboratorRepository }, { requireSignatureAdmin }] = await Promise.all([import("./collaborator-repository"), import("./access")]);
-  return createCollaboratorService(collaboratorRepository, requireSignatureAdmin);
+  const [{ collaboratorRepository }, { requireSignatureAdmin }, { defaultDeletionReferences }] = await Promise.all([
+    import("./collaborator-repository"),
+    import("./access"),
+    import("./deletion-references"),
+  ]);
+  return createCollaboratorService(collaboratorRepository, requireSignatureAdmin, defaultDeletionReferences());
 }
 export const getCollaboratorData = async (scope: AdminScope) => (await service()).getData(scope);
 export const createCollaborator = async (scope: AdminScope, input: CollaboratorInput) => (await service()).createCollaborator(scope, input);
 export const updateCollaborator = async (scope: AdminScope, id: string, input: CollaboratorInput) => (await service()).updateCollaborator(scope, id, input);
 export const setCompanyActivity = async (scope: AdminScope, id: string, companyId: string, active: boolean) => (await service()).setCompanyActivity(scope, id, companyId, active);
 export const createCatalog = async (scope: AdminScope, kind: CatalogKind, name: string) => (await service()).createCatalog(scope, kind, name);
+export const deleteCatalog = async (scope: AdminScope, kind: CatalogKind, id: string) => (await service()).deleteCatalog(scope, kind, id);
 
 export type CollaboratorGenerationHistory = ClientCollaboratorGenerationHistory;
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createTemplateService, defaultTemplateDimensions, validateTemplateDraft } from "./templates";
+import { canDeleteTemplateVersion, createTemplateService, defaultTemplateDimensions, validateTemplateDraft } from "./templates";
 
 const font = "11111111-1111-4111-8111-111111111111";
 const background = "22222222-2222-4222-8222-222222222222";
@@ -35,6 +35,13 @@ describe("signature template validation", () => {
   it("provides the approved default dimensions by product", () => {
     expect(defaultTemplateDimensions("signature")).toEqual({ width: 400, height: 100 });
     expect(defaultTemplateDimensions("profile")).toEqual({ width: 1080, height: 1080 });
+  });
+
+  it("only allows deleting published template versions", () => {
+    expect(canDeleteTemplateVersion("published")).toBe(true);
+    expect(canDeleteTemplateVersion("draft")).toBe(false);
+    expect(canDeleteTemplateVersion("archived")).toBe(false);
+    expect(canDeleteTemplateVersion("deleted")).toBe(false);
   });
 
   it("accepts a valid draft and returns a canonical scene", () => {

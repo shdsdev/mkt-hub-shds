@@ -8,6 +8,8 @@ import { createCompanySettingsAction, updateSignatureSettingsAction } from "./ac
 vi.mock("./actions", () => ({
   createCatalogSettingsAction: vi.fn(),
   createCompanySettingsAction: vi.fn(),
+  deleteCatalogSettingsAction: vi.fn(),
+  deleteCompanySettingsAction: vi.fn(),
   updateSignatureSettingsAction: vi.fn(),
   updateExternalRequestSettingsAction: vi.fn(),
   createExternalRequestLinkAction: vi.fn(),
@@ -27,6 +29,23 @@ afterEach(async () => {
 });
 
 describe("signature settings screen", () => {
+  it("labels automatic delivery as an email delivery mode, not a local simulation", async () => {
+    (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
+    host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+
+    await act(async () => root?.render(<SettingsScreen data={{
+      settings: { organizationId: "org", defaultDeliveryMode: "automatic", defaultChannel: "email", maxBatchSize: 300 },
+      companies: [],
+      catalogs: [],
+    }} />));
+
+    const deliverySelect = host.querySelector('[aria-label="Modo de entrega"]');
+    expect(deliverySelect?.textContent).toContain("Automática por correo");
+    expect(host.textContent).not.toContain("Automática local");
+  });
+
   it("refreshes persisted defaults without changing uncontrolled Select defaults or keeping stale form values", async () => {
     (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
     const error = vi.spyOn(console, "error").mockImplementation(() => {});

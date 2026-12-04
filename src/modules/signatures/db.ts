@@ -8,7 +8,7 @@ import { organizations, users } from "@/modules/users/db";
 export const signatureProductType = pgEnum("signature_product_type", ["signature", "profile"]);
 export const signatureCatalogKind = pgEnum("signature_catalog_kind", ["position", "department"]);
 export const signatureAssetKind = pgEnum("signature_asset_kind", ["background", "font", "artifact"]);
-export const signatureVersionStatus = pgEnum("signature_version_status", ["draft", "published", "archived"]);
+export const signatureVersionStatus = pgEnum("signature_version_status", ["draft", "published", "archived", "deleted"]);
 export const signatureGenerationStatus = pgEnum("signature_generation_status", ["pending", "processing", "completed", "failed", "cancelled", "held"]);
 export const signatureDeliveryStatus = pgEnum("signature_delivery_status", ["pending", "processing", "submitted", "delivered", "failed", "held", "cancelled"]);
 export const signatureDeliveryMode = pgEnum("signature_delivery_mode", ["manual", "automatic"]);
