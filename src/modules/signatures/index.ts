@@ -8,7 +8,7 @@ export { createCompany, updateCompanyColor, deleteCompany } from "./companies";
 export { composeFullName, normalizePersonName } from "./name-normalization";
 export { previewImport, commitImport } from "./imports";
 export { parseImportFile, IMPORT_MAX_BYTES } from "./import-parser";
-export { canDeleteTemplateVersion, defaultTemplateDimensions, deletePublishedTemplateVersion, getTemplateEditorData, hashTemplateScene, previewTemplate, publishTemplate, saveTemplateDraft, validateTemplateDraft } from "./templates";
+export { canDeleteTemplateVersion, defaultTemplateDimensions, deletePublishedTemplateVersion, getTemplateEditorData, hashTemplateScene, previewTemplate, publishTemplate, saveTemplateDraft, updatePublishedTemplate, validateTemplateDraft } from "./templates";
 export { enqueueGeneration, getGenerationData, previewGeneration } from "./generation";
 export { buildGenerationSnapshot, validateGenerationConfirmation, validateGenerationSelection } from "./selection";
 export { buildGenerationItemLog, getGenerationDetail, getGenerationHistory, summarizeGenerationJob } from "./history";

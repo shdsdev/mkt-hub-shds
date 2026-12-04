@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, desc, eq, ne } from "drizzle-orm";
+import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import type { db as database } from "@/db/client";
 import type { AdminScope } from "./asset-types";
 import { validateScene } from "./scene";
@@ -381,6 +381,67 @@ export async function publishTemplate(scope: AdminScope, draftId: string): Promi
       companyId: row.template.companyId,
       type: row.template.type,
       name: readTemplateVersionName(version.definition, "published", row.template.name),
+      scene,
+      status: "published",
+      version: version.version,
+      publishedAt: version.publishedAt ?? new Date(),
+      sha256: version.sha256,
+      createdAt: version.createdAt,
+    };
+  });
+}
+
+export async function updatePublishedTemplate(
+  scope: AdminScope,
+  versionId: string,
+  input: TemplateDraftInput,
+): Promise<PublishedTemplateVersion> {
+  const checked = validateTemplateDraft(input);
+  if (!checked.ok) throw new Error(checked.issues.map(item => item.message).join(" "));
+  const scene = checked.value.scene;
+  const { db } = await import("@/db/client");
+  const { signatureJobItems, signatureTemplateVersions, signatureTemplates } = await import("./db");
+  return db.transaction(async tx => {
+    const row = await templateFor(tx, scope, versionId);
+    if (!row) throw new Error("La publicación no está disponible.");
+    if (row.version.status !== "published") throw new Error("Solo se pueden actualizar publicaciones.");
+    if (row.template.companyId !== input.companyId || row.template.type !== input.type) {
+      throw new Error("La empresa o el producto no coinciden con la publicación.");
+    }
+    const [active] = await tx.select({ id: signatureJobItems.id }).from(signatureJobItems).where(and(
+      eq(signatureJobItems.organizationId, scope.organizationId),
+      eq(signatureJobItems.templateVersionId, versionId),
+      inArray(signatureJobItems.generationStatus, ["pending", "processing"]),
+    )).limit(1);
+    if (active) {
+      throw new Error("No se puede actualizar la publicación mientras hay archivos generándose con esta versión.");
+    }
+    await tx.execute(sql`select set_config('app.signature_template_override', 'on', true)`);
+    await tx.update(signatureTemplates).set({
+      name: checked.value.name,
+      updatedAt: new Date(),
+    }).where(and(
+      eq(signatureTemplates.id, row.template.id),
+      eq(signatureTemplates.organizationId, scope.organizationId),
+    ));
+    const [version] = await tx.update(signatureTemplateVersions).set({
+      backgroundAssetId: scene.backgroundAssetId,
+      definition: buildNamedTemplateDefinition(scene, checked.value.name),
+      width: scene.width,
+      height: scene.height,
+      sha256: hashTemplateScene(scene),
+      publishedAt: new Date(),
+    }).where(and(
+      eq(signatureTemplateVersions.id, versionId),
+      eq(signatureTemplateVersions.organizationId, scope.organizationId),
+      eq(signatureTemplateVersions.status, "published"),
+    )).returning();
+    if (!version) throw new Error("No se pudo actualizar la publicación.");
+    return {
+      id: version.id,
+      companyId: row.template.companyId,
+      type: row.template.type,
+      name: checked.value.name,
       scene,
       status: "published",
       version: version.version,

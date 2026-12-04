@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import postgres from "postgres";
 import { describe, expect, it } from "vitest";
-import { deletePublishedTemplateVersion, getTemplateEditorData, publishTemplate, saveTemplateDraft } from "./templates";
+import { deletePublishedTemplateVersion, getTemplateEditorData, publishTemplate, saveTemplateDraft, updatePublishedTemplate } from "./templates";
 
 const url = process.env.SIGNATURES_TEST_DATABASE_URL;
 
@@ -65,6 +65,52 @@ describe.skipIf(!url)("Task 4 actual Postgres template persistence", () => {
       const [row] = await check`select count(*)::int as count from signature_template_versions where organization_id = ${scope.organizationId} and status = 'published'`;
       await check.end();
       expect(row.count).toBe(1);
+    });
+  });
+
+  it("updates a published template in place without creating another version", async () => {
+    await fixture(async (scope, ids) => {
+      const input = { companyId: ids.companyId, type: "signature" as const, name: "Firma", scene: scene(ids.backgroundId, ids.fontId) };
+      const draft = await saveTemplateDraft(scope, input);
+      const published = await publishTemplate(scope, draft.id);
+      const updated = await updatePublishedTemplate(scope, published.id, {
+        ...input,
+        name: "Firma actualizada",
+        scene: { ...input.scene, width: 500, height: 120 },
+      });
+      expect(updated.id).toBe(published.id);
+      expect(updated.version).toBe(published.version);
+      expect(updated.name).toBe("Firma actualizada");
+      const data = await getTemplateEditorData(scope);
+      expect(data.templates?.filter(item => item.status === "published")).toHaveLength(1);
+      expect(data.templates?.find(item => item.id === published.id)?.scene).toMatchObject({ width: 500, height: 120 });
+    });
+  });
+
+  it("blocks published updates while that version is generating and across organizations", async () => {
+    await fixture(async (scope, ids) => {
+      const input = { companyId: ids.companyId, type: "signature" as const, name: "Firma", scene: scene(ids.backgroundId, ids.fontId) };
+      const draft = await saveTemplateDraft(scope, input);
+      const published = await publishTemplate(scope, draft.id);
+      await expect(updatePublishedTemplate({ ...scope, organizationId: randomUUID() }, published.id, input))
+        .rejects.toThrow("La publicación no está disponible.");
+      await expect(updatePublishedTemplate(scope, draft.id, input))
+        .rejects.toThrow("Solo se pueden actualizar publicaciones.");
+
+      const sql = postgres(url!, { max: 1 });
+      try {
+        const collaboratorId = randomUUID(), jobId = randomUUID();
+        await sql`insert into signature_collaborators (id, organization_id, employee_number, full_name, email)
+          values (${collaboratorId}, ${scope.organizationId}, 'BLOCK-1', 'Ana', 'ana@example.invalid')`;
+        await sql`insert into signature_jobs (id, organization_id, company_id, created_by, snapshot, delivery_mode, channel)
+          values (${jobId}, ${scope.organizationId}, ${ids.companyId}, ${scope.userId}, ${sql.json({})}, 'automatic', 'email')`;
+        await sql`insert into signature_job_items (organization_id, job_id, collaborator_id, company_id, template_version_id, type, snapshot)
+          values (${scope.organizationId}, ${jobId}, ${collaboratorId}, ${ids.companyId}, ${published.id}, 'signature', ${sql.json({})})`;
+        await expect(updatePublishedTemplate(scope, published.id, input))
+          .rejects.toThrow("No se puede actualizar la publicación mientras hay archivos generándose con esta versión.");
+      } finally {
+        await sql.end();
+      }
     });
   });
 

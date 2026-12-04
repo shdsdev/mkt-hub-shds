@@ -687,6 +687,13 @@
       "when": 1796257000000,
       "tag": "0096_add_deleted_template_status",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1796258000000,
+      "tag": "0097_published_template_override",
+      "breakpoints": true
     }
   ]
 }
