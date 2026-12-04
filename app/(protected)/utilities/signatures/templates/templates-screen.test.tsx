@@ -228,6 +228,59 @@ describe("template editor", () => {
     expect(host.textContent).toContain('Se publicará como');
   });
 
+  it("updates the selected field text color and persists it in the draft", async () => {
+    vi.mocked(saveTemplateDraftAction).mockResolvedValue({ ok: true, data: { id: "draft-color", version: 1 } as never });
+    const scene = {
+      width: 400,
+      height: 100,
+      backgroundAssetId: "22222222-2222-4222-8222-222222222222",
+      fields: [{
+        id: "full-name",
+        key: "fullName" as const,
+        required: true,
+        x: 24,
+        y: 24,
+        width: 300,
+        height: 28,
+        fontAssetId: "11111111-1111-4111-8111-111111111111",
+        fontSize: 18,
+        color: "#FFFFFF",
+        align: "left" as const,
+      }],
+    };
+    host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    await act(async () => root?.render(<TemplatesScreen initialData={{
+      companies: [{ id: "33333333-3333-4333-8333-333333333333", code: "SHADES", name: "Shades", active: true }],
+      collaborators: [{ id: "person", fullName: "Ana", employeeNumber: "1", email: "ana@example.com", phone: null, position: null, department: null }],
+      assets: [
+        { id: scene.backgroundAssetId, kind: "background", filename: "fondo.png", mime: "image/png" },
+        { id: "11111111-1111-4111-8111-111111111111", kind: "font", filename: "fuente.ttf", mime: "font/ttf" },
+      ],
+      templates: [{
+        id: "draft-color", companyId: "33333333-3333-4333-8333-333333333333", type: "signature",
+        name: "Plantilla", version: 1, status: "draft", scene,
+      }],
+    }} />));
+
+    const color = host.querySelector<HTMLInputElement>('[aria-label="Color del texto"]');
+    expect(color).toBeTruthy();
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(color, "#E65313");
+      color!.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(host.querySelector<HTMLElement>('[aria-label^="Campo de Nombre completo"]')?.style.color)
+      .toBe("rgb(230, 83, 19)");
+
+    await act(async () => [...host!.querySelectorAll("button")].find(button => button.textContent === "Guardar borrador")!.click());
+    expect(saveTemplateDraftAction).toHaveBeenCalledWith(expect.objectContaining({
+      scene: expect.objectContaining({
+        fields: expect.arrayContaining([expect.objectContaining({ color: "#E65313" })]),
+      }),
+    }));
+  });
+
   it("deletes a published template after confirmation and keeps the draft editable", async () => {
     const scene = {
       width: 400, height: 100, backgroundAssetId: "22222222-2222-4222-8222-222222222222",
