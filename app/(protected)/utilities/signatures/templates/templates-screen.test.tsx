@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { TemplatesScreen } from "./templates-screen";
-import { deletePublishedTemplateAction, getBackgroundSizeAction, previewTemplateAction, publishTemplateAction, saveTemplateDraftAction } from "./actions";
+import { deletePublishedTemplateAction, getBackgroundSizeAction, previewTemplateAction, publishTemplateAction, saveTemplateDraftAction, updatePublishedTemplateAction } from "./actions";
 import type { TemplateEditorData } from "@/modules/signatures";
 import { uploadSignatureAssetAction } from "./asset-actions";
 
@@ -14,6 +14,7 @@ vi.mock("./actions", async () => ({
   previewTemplateAction: vi.fn(),
   publishTemplateAction: vi.fn(),
   deletePublishedTemplateAction: vi.fn(),
+  updatePublishedTemplateAction: vi.fn(),
   getBackgroundSizeAction: vi.fn(),
 }));
 vi.mock("./asset-actions", () => ({ uploadSignatureAssetAction: vi.fn(), deleteSignatureAssetAction: vi.fn() }));
@@ -279,6 +280,111 @@ describe("template editor", () => {
         fields: expect.arrayContaining([expect.objectContaining({ color: "#E65313" })]),
       }),
     }));
+  });
+
+  it("enters published edit mode and updates the same publication", async () => {
+    const scene = {
+      width: 400, height: 100, backgroundAssetId: "22222222-2222-4222-8222-222222222222",
+      fields: [{
+        id: "full-name", key: "fullName" as const, required: true, x: 24, y: 24, width: 300, height: 28,
+        fontAssetId: "11111111-1111-4111-8111-111111111111", fontSize: 18, color: "#FFFFFF", align: "left" as const,
+      }],
+    };
+    vi.mocked(updatePublishedTemplateAction).mockResolvedValue({
+      ok: true,
+      data: {
+        id: "88888888-8888-4888-8888-888888888888",
+        companyId: "33333333-3333-4333-8333-333333333333",
+        type: "signature",
+        name: "Publicación actualizada",
+        scene,
+        status: "published",
+        version: 3,
+        publishedAt: new Date(),
+        sha256: "hash",
+        createdAt: new Date(),
+      },
+    });
+    host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    await act(async () => root?.render(<TemplatesScreen initialData={{
+      companies: [{ id: "33333333-3333-4333-8333-333333333333", code: "SHADES", name: "Shades", active: true }],
+      collaborators: [{ id: "person", fullName: "Ana", employeeNumber: "1", email: "ana@example.com", phone: null, position: null, department: null }],
+      assets: [
+        { id: scene.backgroundAssetId, kind: "background", filename: "fondo.png", mime: "image/png" },
+        { id: "11111111-1111-4111-8111-111111111111", kind: "font", filename: "fuente.ttf", mime: "font/ttf" },
+      ],
+      templates: [{
+        id: "88888888-8888-4888-8888-888888888888",
+        companyId: "33333333-3333-4333-8333-333333333333",
+        type: "signature",
+        name: "Firma publicada",
+        version: 3,
+        status: "published",
+        scene,
+      }],
+    }} />));
+
+    await act(async () => [...host!.querySelectorAll("button")].find(button => button.textContent === "Editar")!.click());
+    expect([...host!.querySelectorAll("button")].some(button => button.textContent === "Actualizar publicación")).toBe(true);
+    expect([...host!.querySelectorAll("button")].some(button => button.textContent === "Guardar borrador")).toBe(false);
+
+    const name = host.querySelector<HTMLInputElement>("#template-name")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(name, "Publicación actualizada");
+      name.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => [...host!.querySelectorAll("button")].find(button => button.textContent === "Actualizar publicación")!.click());
+
+    expect(updatePublishedTemplateAction).toHaveBeenCalledWith(
+      "88888888-8888-4888-8888-888888888888",
+      expect.objectContaining({ name: "Publicación actualizada" }),
+    );
+    expect(host.textContent).toContain("Publicación actualizada. Los archivos ya generados se conservan.");
+    expect(host.querySelector('[aria-label="Plantillas guardadas"]')?.textContent).toContain("Publicación actualizada · v3");
+  });
+
+  it("cancels published editing and restores the saved scene", async () => {
+    const scene = {
+      width: 400, height: 100, backgroundAssetId: "22222222-2222-4222-8222-222222222222",
+      fields: [{
+        id: "full-name", key: "fullName" as const, required: true, x: 24, y: 24, width: 300, height: 28,
+        fontAssetId: "11111111-1111-4111-8111-111111111111", fontSize: 18, color: "#FFFFFF", align: "left" as const,
+      }],
+    };
+    host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    await act(async () => root?.render(<TemplatesScreen initialData={{
+      companies: [{ id: "33333333-3333-4333-8333-333333333333", code: "SHADES", name: "Shades", active: true }],
+      collaborators: [{ id: "person", fullName: "Ana", employeeNumber: "1", email: "ana@example.com", phone: null, position: null, department: null }],
+      assets: [
+        { id: scene.backgroundAssetId, kind: "background", filename: "fondo.png", mime: "image/png" },
+        { id: "11111111-1111-4111-8111-111111111111", kind: "font", filename: "fuente.ttf", mime: "font/ttf" },
+      ],
+      templates: [{
+        id: "88888888-8888-4888-8888-888888888888",
+        companyId: "33333333-3333-4333-8333-333333333333",
+        type: "signature",
+        name: "Firma publicada",
+        version: 3,
+        status: "published",
+        scene,
+      }],
+    }} />));
+
+    await act(async () => [...host!.querySelectorAll("button")].find(button => button.textContent === "Editar")!.click());
+    const color = host.querySelector<HTMLInputElement>('[aria-label="Color del texto"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(color, "#E65313");
+      color.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(host.querySelector<HTMLElement>('[aria-label^="Campo de Nombre completo"]')?.style.color).toBe("rgb(230, 83, 19)");
+
+    await act(async () => [...host!.querySelectorAll("button")].find(button => button.textContent === "Cancelar edición")!.click());
+    expect(host.querySelector<HTMLElement>('[aria-label^="Campo de Nombre completo"]')?.style.color).toBe("rgb(255, 255, 255)");
+    expect(host.textContent).toContain("Edición cancelada. Se restauró la publicación guardada.");
   });
 
   it("deletes a published template after confirmation and keeps the draft editable", async () => {

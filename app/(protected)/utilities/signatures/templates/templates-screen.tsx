@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { TemplateEditorData, TemplateDraftInput, TemplateProduct, TemplateScene, UploadedSignatureAsset } from "@/modules/signatures";
 import { SignatureSectionNav } from "../signature-section-nav";
-import { deletePublishedTemplateAction, getBackgroundSizeAction, previewTemplateAction, publishTemplateAction, saveTemplateDraftAction } from "./actions";
+import { deletePublishedTemplateAction, getBackgroundSizeAction, previewTemplateAction, publishTemplateAction, saveTemplateDraftAction, updatePublishedTemplateAction } from "./actions";
 import { AssetUpload } from "./asset-upload";
 import { FieldColorPicker } from "./field-color-picker";
 import { SceneEditor } from "./scene-editor";
@@ -36,6 +36,7 @@ export function TemplatesScreen({ initialData }: { initialData: TemplateEditorDa
   const [message, setMessage] = useState("");
   const [pending, start] = useTransition();
   const [confirmDeleteId, setConfirmDeleteId] = useState<string>();
+  const [editingPublished, setEditingPublished] = useState<{ id: string; name: string; scene: TemplateScene }>();
   const [uploadedAssets, setUploadedAssets] = useState<UploadedSignatureAsset[]>([]);
   const [deletedAssets, setDeletedAssets] = useState<string[]>([]);
   const assets = [...initialData.assets, ...uploadedAssets.filter(asset => !initialData.assets.some(existing => existing.id === asset.id))]
@@ -98,6 +99,7 @@ export function TemplatesScreen({ initialData }: { initialData: TemplateEditorDa
     const template = savedTemplates.find(item => item.id === templateId);
     if (!template) return;
     cancelSelection();
+    setEditingPublished(undefined);
     setCustomSize(false);
     setSelectedTemplateId(template.id);
     setCompanyId(template.companyId);
@@ -110,6 +112,7 @@ export function TemplatesScreen({ initialData }: { initialData: TemplateEditorDa
   }
   function selectExisting(nextCompanyId: string, nextType: TemplateProduct) {
     cancelSelection();
+    setEditingPublished(undefined);
     setCustomSize(false);
     const template = savedTemplates.find(item => item.companyId === nextCompanyId && item.type === nextType && item.status === "draft")
       ?? savedTemplates.find(item => item.companyId === nextCompanyId && item.type === nextType && item.status === "published");
@@ -200,8 +203,51 @@ export function TemplatesScreen({ initialData }: { initialData: TemplateEditorDa
       }
       setSavedTemplates(current => current.filter(template => template.id !== templateId));
       if (selectedTemplateId === templateId) setSelectedTemplateId("");
+      if (editingPublished?.id === templateId) setEditingPublished(undefined);
       setConfirmDeleteId(undefined);
       setMessage("Publicación eliminada. Los archivos generados se conservan.");
+    });
+  }
+  function startEditingPublished(template: NonNullable<TemplateEditorData["templates"]>[number]) {
+    cancelSelection();
+    setCustomSize(false);
+    setSelectedTemplateId(template.id);
+    setCompanyId(template.companyId);
+    setType(template.type);
+    setName(template.name);
+    setScene(template.scene);
+    setSelectedFieldId(template.scene.fields[0]?.id ?? "");
+    setPreviewImage(undefined);
+    setEditingPublished({ id: template.id, name: template.name, scene: structuredClone(template.scene) });
+    setMessage(`Editando publicación «${template.name}». Al actualizar se reemplaza la versión actual.`);
+  }
+  function cancelPublishedEdit() {
+    if (!editingPublished) return;
+    setName(editingPublished.name);
+    setScene(editingPublished.scene);
+    setSelectedFieldId(editingPublished.scene.fields[0]?.id ?? "");
+    setPreviewImage(undefined);
+    setEditingPublished(undefined);
+    setMessage("Edición cancelada. Se restauró la publicación guardada.");
+  }
+  function updatePublished() {
+    start(async () => {
+      if (!editingPublished) return;
+      if (!name.trim() || name.trim().length > 200) {
+        setMessage("Indica un nombre de plantilla de entre 1 y 200 caracteres.");
+        return;
+      }
+      const prerequisites = validateTemplateEditorPrerequisites(prerequisiteInput);
+      if (!prerequisites.ok) { setMessage(prerequisites.message); return; }
+      if (backgroundIssue) { setMessage(backgroundIssue); return; }
+      const result = await updatePublishedTemplateAction(editingPublished.id, { companyId, type, name, scene });
+      if (!result.ok) { setMessage(result.error); return; }
+      const updated = result.data;
+      setSavedTemplates(current => current.map(template => template.id === updated.id
+        ? { ...template, name: updated.name, scene: updated.scene, version: updated.version, status: "published" }
+        : template));
+      setEditingPublished(undefined);
+      setMessage("Publicación actualizada. Los archivos ya generados se conservan.");
     });
   }
 
@@ -259,7 +305,10 @@ export function TemplatesScreen({ initialData }: { initialData: TemplateEditorDa
                       <Button type="button" size="sm" variant="destructive" disabled={pending} onClick={() => removePublished(template.id)}>{pending ? "Eliminando…" : "Confirmar"}</Button>
                       <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={() => setConfirmDeleteId(undefined)}>Cancelar</Button>
                     </div>
-                    : <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={() => setConfirmDeleteId(template.id)}>Eliminar</Button>
+                    : <div className="flex flex-wrap items-center gap-2">
+                      <Button type="button" size="sm" variant="outline" disabled={pending} aria-pressed={editingPublished?.id === template.id} onClick={() => startEditingPublished(template)}>{editingPublished?.id === template.id ? "Editando" : "Editar"}</Button>
+                      <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={() => setConfirmDeleteId(template.id)}>Eliminar</Button>
+                    </div>
                 ) : null}
               </div>
             ))}
@@ -277,7 +326,7 @@ export function TemplatesScreen({ initialData }: { initialData: TemplateEditorDa
           ) : null}
         </section>
       </div>
-       <aside className="rounded-2xl border border-border bg-card p-5 md:p-7"><h2 className="text-lg font-semibold">Campo seleccionado</h2><div className="mt-4 flex flex-wrap gap-2">{scene.fields.map(entry => <Button key={entry.id} type="button" variant={entry.id === selectedFieldId ? "default" : "outline"} onClick={() => setSelectedFieldId(entry.id)}>{fields.find(item => item.key === entry.key)?.label ?? entry.key}</Button>)}</div>{field ? <div className="mt-4 grid gap-4"><Select value={field.key} onValueChange={value => updateField({ key: value as typeof field.key })}><SelectTrigger aria-label="Campo"><SelectValue /></SelectTrigger><SelectContent>{fields.filter(item => item.key === field.key || !scene.fields.some(entry => entry.key === item.key)).map(item => <SelectItem key={item.key} value={item.key}>{item.label}</SelectItem>)}</SelectContent></Select><div className="grid grid-cols-2 gap-3">{(["width", "height", "fontSize"] as const).map(key => <label key={key} className="grid gap-1 text-sm"> {key}<Input type="number" min={0} value={field[key]} onChange={event => updateField({ [key]: Number(event.target.value) })} /></label>)}</div><label className="grid gap-1 text-sm">Fuente<Select value={field.fontAssetId} onValueChange={value => value && updateField({ fontAssetId: value })}><SelectTrigger aria-label="Fuente"><SelectValue placeholder="Selecciona una fuente" /></SelectTrigger><SelectContent>{fontAssets.map(asset => <SelectItem key={asset.id} value={asset.id}>{asset.filename}</SelectItem>)}</SelectContent></Select></label><FieldColorPicker value={field.color} onChange={color => updateField({ color })} disabled={pending} /></div> : <p className="mt-3 text-sm text-muted-foreground">Agrega un campo para editarlo.</p>}<div className="mt-6 flex flex-wrap gap-2"><Button type="button" disabled={pending} onClick={save}>Guardar borrador</Button><Button type="button" variant="outline" disabled={pending} onClick={preview}>Previsualizar</Button><Button type="button" variant="outline" disabled={pending} onClick={publish}>Publicar</Button></div><p className="mt-4 text-xs text-muted-foreground">La carga productiva de nuevas fuentes queda pendiente de aislamiento del proceso de renderizado.</p></aside>
+       <aside className="rounded-2xl border border-border bg-card p-5 md:p-7"><h2 className="text-lg font-semibold">Campo seleccionado</h2><div className="mt-4 flex flex-wrap gap-2">{scene.fields.map(entry => <Button key={entry.id} type="button" variant={entry.id === selectedFieldId ? "default" : "outline"} onClick={() => setSelectedFieldId(entry.id)}>{fields.find(item => item.key === entry.key)?.label ?? entry.key}</Button>)}</div>{field ? <div className="mt-4 grid gap-4"><Select value={field.key} onValueChange={value => updateField({ key: value as typeof field.key })}><SelectTrigger aria-label="Campo"><SelectValue /></SelectTrigger><SelectContent>{fields.filter(item => item.key === field.key || !scene.fields.some(entry => entry.key === item.key)).map(item => <SelectItem key={item.key} value={item.key}>{item.label}</SelectItem>)}</SelectContent></Select><div className="grid grid-cols-2 gap-3">{(["width", "height", "fontSize"] as const).map(key => <label key={key} className="grid gap-1 text-sm"> {key}<Input type="number" min={0} value={field[key]} onChange={event => updateField({ [key]: Number(event.target.value) })} /></label>)}</div><label className="grid gap-1 text-sm">Fuente<Select value={field.fontAssetId} onValueChange={value => value && updateField({ fontAssetId: value })}><SelectTrigger aria-label="Fuente"><SelectValue placeholder="Selecciona una fuente" /></SelectTrigger><SelectContent>{fontAssets.map(asset => <SelectItem key={asset.id} value={asset.id}>{asset.filename}</SelectItem>)}</SelectContent></Select></label><FieldColorPicker value={field.color} onChange={color => updateField({ color })} disabled={pending} /></div> : <p className="mt-3 text-sm text-muted-foreground">Agrega un campo para editarlo.</p>}<div className="mt-6 flex flex-wrap gap-2">{editingPublished ? <><Button type="button" disabled={pending} onClick={updatePublished}>{pending ? "Actualizando…" : "Actualizar publicación"}</Button><Button type="button" variant="outline" disabled={pending} onClick={cancelPublishedEdit}>Cancelar edición</Button></> : <><Button type="button" disabled={pending} onClick={save}>Guardar borrador</Button><Button type="button" variant="outline" disabled={pending} onClick={preview}>Previsualizar</Button><Button type="button" variant="outline" disabled={pending} onClick={publish}>Publicar</Button></>}</div><p className="mt-4 text-xs text-muted-foreground">La carga productiva de nuevas fuentes queda pendiente de aislamiento del proceso de renderizado.</p></aside>
     </section>
   </div>;
 }

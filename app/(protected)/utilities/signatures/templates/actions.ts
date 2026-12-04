@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { deletePublishedTemplateVersion, getTemplateEditorData, previewTemplate, publishTemplate, requireSignatureAdmin, saveTemplateDraft, SignatureError, readBackgroundSize, validateBackgroundSize, validateScene } from "@/modules/signatures";
+import { deletePublishedTemplateVersion, getTemplateEditorData, previewTemplate, publishTemplate, requireSignatureAdmin, saveTemplateDraft, updatePublishedTemplate, SignatureError, readBackgroundSize, validateBackgroundSize, validateScene } from "@/modules/signatures";
 import type { TemplateDraftInput } from "@/modules/signatures";
 
 type Result<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -42,6 +42,21 @@ export async function previewTemplateAction(draftId: string, collaboratorId: str
     const result = await previewTemplate(await requireSignatureAdmin(), draftId, collaboratorId);
     if (!result.ok) throw new Error(result.issues.map(issue => issue.message).join(" "));
     return { png: result.png.toString("base64"), width: result.width, height: result.height };
+  });
+}
+
+export async function updatePublishedTemplateAction(versionId: string, input: TemplateDraftInput): Promise<Result<Awaited<ReturnType<typeof updatePublishedTemplate>>>> {
+  return safe(async () => {
+    if (!uuid.test(versionId)) throw new Error("La publicación no es válida.");
+    if (!uuid.test(input.companyId)) throw new Error("La empresa no es válida.");
+    const scope = await requireSignatureAdmin();
+    const scene = validateScene(input.scene);
+    if (!scene) throw new Error("La escena contiene dimensiones, campos o posiciones inválidas.");
+    const mismatch = validateBackgroundSize(scene, await readBackgroundSize(scope, scene.backgroundAssetId));
+    if (mismatch) throw new Error(mismatch);
+    const result = await updatePublishedTemplate(scope, versionId, input);
+    revalidatePath("/utilities/signatures/templates");
+    return result;
   });
 }
 
